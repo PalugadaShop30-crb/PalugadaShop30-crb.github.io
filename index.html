@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261129-0815';
+      var BUILD = '20261129-0935';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -1055,8 +1055,30 @@
     function normalizeCatalogProduct(product) {
       if (!product) return product;
       const normalized = { ...product };
-      const cat = String(normalized.cat || '');
-      if (['kopken', 'fnb', 'snack', 'food', ''].includes(cat) || /kenangan frappe|\bfrappe\b/i.test(normalized.title || '') || /kenangan toast|\btoast\b/i.test(normalized.title || '')) normalized.cat = inferCatalogCategory(normalized);
+      const cat = String(normalized.cat || '').trim();
+      // Jangan timpa kategori yang sudah valid di database. Versi sebelumnya
+      // selalu mengubah produk Frappe/Toast menjadi slug semu "frappe"/"toast"
+      // setiap kali katalog dimuat, sehingga hasil edit terlihat tidak tersimpan.
+      const existingCategory = (categories || []).find(item => String(item.id) === cat);
+      if (existingCategory) {
+        normalized.cat = String(existingCategory.id);
+        return normalized;
+      }
+      const inferred = inferCatalogCategory(normalized);
+      const semanticNames = {
+        frappe: ['frappe'],
+        toast: ['toast'],
+        snack: ['food', 'snack'],
+        food: ['food'],
+        coffee: ['coffe', 'coffee'],
+        noncoffee: ['non coffe', 'non coffee', 'noncoffe']
+      };
+      const candidates = semanticNames[inferred] || [];
+      const target = (categories || []).find(item => {
+        const name = String(item.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        return candidates.some(candidate => name.includes(candidate));
+      });
+      normalized.cat = target ? String(target.id) : (cat || '');
       return normalized;
     }
 

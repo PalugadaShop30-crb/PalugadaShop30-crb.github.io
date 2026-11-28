@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261129-0730';
+      var BUILD = '20261129-0815';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -2406,7 +2406,7 @@
       const id = document.getElementById('adminProdId').value;
       const title = document.getElementById('adminProdName').value;
       const categorySelectAtSave = document.getElementById('adminProdCat');
-      const cat = categorySelectAtSave ? String(categorySelectAtSave.value || '').trim() : '';
+      let cat = categorySelectAtSave ? String(categorySelectAtSave.value || '').trim() : '';
       const price = Number(document.getElementById('adminProdPrice').value);
       const orig = Number(document.getElementById('adminProdOrigPrice').value) || null;
       const badge = document.getElementById('adminProdBadge').value;
@@ -2437,19 +2437,24 @@
         savedProduct = { id: Date.now().toString(), title, cat, price, orig, badge, desc, img, addons: newAddons, optionGroups, optionGroupsDisabled: optionGroups.length === 0 };
       }
       try {
-        // Pastikan kategori yang dipilih benar-benar ada di public.categories
-        // sebelum menyimpan produk. Kategori bawaan lama (coffee/noncoffee/frappe,
-        // dll.) sebelumnya belum tentu ada di database sehingga melanggar FK products_cat_fkey.
-        if (savedProduct.cat) {
-          const categoryId = String(savedProduct.cat).trim();
-          const categorySelect = document.getElementById('adminProdCat');
-          const categoryName = (categories.find(item => String(item.id) === categoryId) || {}).name
-            || (categorySelect && categorySelect.selectedOptions[0] ? categorySelect.selectedOptions[0].textContent.trim() : '')
-            || categoryId;
-          const { error: categoryError } = await supabaseClient
-            .from('categories')
-            .upsert({ id: categoryId, name: categoryName }, { onConflict: 'id' });
-          if (categoryError) throw new Error('Kategori produk gagal disiapkan (' + categoryName + '): ' + categoryError.message);
+        // Ambil daftar kategori langsung dari database agar pilihan kategori
+        // selalu memakai ID FK yang benar, bukan ID cache/backup produk lama.
+        if (cat) {
+          const { data: dbCategories, error: categoryReadError } = await supabaseClient
+            .from('categories').select('id,name');
+          if (categoryReadError) throw new Error('Daftar kategori gagal dibaca: ' + categoryReadError.message);
+          const selectedOption = categorySelectAtSave && categorySelectAtSave.selectedOptions[0];
+          const selectedLabel = selectedOption ? selectedOption.textContent.trim() : '';
+          const normalizeCategory = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('id-ID').replace(/[^a-z0-9]+/g, '');
+          let matchedCategory = (dbCategories || []).find(item => String(item.id) === String(cat));
+          if (!matchedCategory && selectedLabel) {
+            matchedCategory = (dbCategories || []).find(item => normalizeCategory(item.name) === normalizeCategory(selectedLabel));
+          }
+          if (!matchedCategory) throw new Error('Kategori "' + (selectedLabel || cat) + '" tidak ditemukan di database. Muat ulang daftar kategori lalu coba lagi.');
+          cat = String(matchedCategory.id);
+          savedProduct.cat = cat;
+        } else {
+          savedProduct.cat = null;
         }
         const payload = productToRow(savedProduct);
         const { data: savedRow, error } = await supabaseClient

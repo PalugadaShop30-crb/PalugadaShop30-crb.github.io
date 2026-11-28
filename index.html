@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261127-1812';
+      var BUILD = '20261129-0528';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -2425,10 +2425,24 @@
         savedProduct = { id: Date.now().toString(), title, cat, price, orig, badge, desc, img, addons: newAddons, optionGroups, optionGroupsDisabled: optionGroups.length === 0 };
       }
       try {
+        // Pastikan kategori yang dipilih benar-benar ada di public.categories
+        // sebelum menyimpan produk. Kategori bawaan lama (coffee/noncoffee/frappe,
+        // dll.) sebelumnya belum tentu ada di database sehingga melanggar FK products_cat_fkey.
+        if (savedProduct.cat) {
+          const categoryId = String(savedProduct.cat).trim();
+          const categorySelect = document.getElementById('adminProdCat');
+          const categoryName = (categories.find(item => String(item.id) === categoryId) || {}).name
+            || (categorySelect && categorySelect.selectedOptions[0] ? categorySelect.selectedOptions[0].textContent.trim() : '')
+            || categoryId;
+          const { error: categoryError } = await supabaseClient
+            .from('categories')
+            .upsert({ id: categoryId, name: categoryName }, { onConflict: 'id' });
+          if (categoryError) throw new Error('Kategori produk gagal disiapkan (' + categoryName + '): ' + categoryError.message);
+        }
         const payload = productToRow(savedProduct);
         const { data: savedRow, error } = await supabaseClient
           .from('products')
-          .upsert(payload)
+          .upsert(payload, { onConflict: 'id' })
           .select('id,addons')
           .single();
         if (error) throw error;

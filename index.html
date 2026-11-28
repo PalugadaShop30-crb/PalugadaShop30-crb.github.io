@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261129-0615';
+      var BUILD = '20261129-0730';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -2405,7 +2405,8 @@
     async function saveAdminProduct() {
       const id = document.getElementById('adminProdId').value;
       const title = document.getElementById('adminProdName').value;
-      const cat = document.getElementById('adminProdCat').value;
+      const categorySelectAtSave = document.getElementById('adminProdCat');
+      const cat = categorySelectAtSave ? String(categorySelectAtSave.value || '').trim() : '';
       const price = Number(document.getElementById('adminProdPrice').value);
       const orig = Number(document.getElementById('adminProdOrigPrice').value) || null;
       const badge = document.getElementById('adminProdBadge').value;
@@ -2482,7 +2483,17 @@
       if (!p) return;
       document.getElementById('adminProdId').value = p.id;
       document.getElementById('adminProdName').value = p.title;
-      document.getElementById('adminProdCat').value = p.cat;
+      const categorySelect = document.getElementById('adminProdCat');
+      // Produk lama dapat menyimpan ID kategori yang sudah tidak ada di daftar aktif.
+      // Tampilkan nilai lama sebagai opsi sementara agar form edit tidak diam-diam
+      // mengosongkan kategori; admin tetap bisa memilih kategori aktif yang baru.
+      if (p.cat && !Array.from(categorySelect.options).some(option => String(option.value) === String(p.cat))) {
+        const legacyOption = document.createElement('option');
+        legacyOption.value = String(p.cat);
+        legacyOption.textContent = 'Kategori lama: ' + String(p.cat);
+        categorySelect.appendChild(legacyOption);
+      }
+      categorySelect.value = p.cat ? String(p.cat) : '';
       document.getElementById('adminProdPrice').value = p.price;
       document.getElementById('adminProdOrigPrice').value = p.orig || '';
       setAdminBadgeValue(p.badge || '');

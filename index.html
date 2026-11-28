@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261129-0528';
+      var BUILD = '20261129-0615';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -1094,7 +1094,8 @@
                 <span style="flex:1;">${c.name}</span>
                 <button type="button" onclick="moveCategory('${c.id}', -1)" aria-label="Naikkan ${c.name}" ${i===0?'disabled':''} style="border:1px solid #d6d3d1;background:#fff;border-radius:6px;padding:7px 10px;cursor:pointer;opacity:${i===0?'.4':'1'}"><i class="fa-solid fa-arrow-up"></i></button>
                 <button type="button" onclick="moveCategory('${c.id}', 1)" aria-label="Turunkan ${c.name}" ${i===categories.length-1?'disabled':''} style="border:1px solid #d6d3d1;background:#fff;border-radius:6px;padding:7px 10px;cursor:pointer;opacity:${i===categories.length-1?'.4':'1'}"><i class="fa-solid fa-arrow-down"></i></button>
-                <button onclick="deleteCategory('${c.id}')" style="color:#dc2626; border:none; background:none; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" onclick="editCategory('${c.id}')" title="Edit kategori" style="color:#2563eb;border:1px solid #bfdbfe;background:#eff6ff;border-radius:6px;padding:7px 9px;cursor:pointer;"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" onclick="deleteCategory('${c.id}')" title="Hapus kategori" style="color:#dc2626;border:none;background:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
             </div>
         `).join('');
     }
@@ -1927,9 +1928,9 @@
       const failure = catResult.error || productResult.error || settingsResult.error;
       if (failure) console.warn('Data bersama Supabase belum lengkap; tampilan memakai data cadangan lokal:', failure);
       // Pulihkan kategori default yang mungkin belum tersimpan di database.
-      const categoryMap = new Map((INITIAL_CATEGORIES || []).map(c => [String(c.id), { id: c.id, name: c.name }]));
-      (catResult.data || []).filter(c => !['digital', 'kopken', 'fnb'].includes(String(c.id)) && !/voucher/i.test(c.name || '')).forEach(c => categoryMap.set(String(c.id), { id: c.id, name: c.name }));
-      categories = Array.from(categoryMap.values());
+      // Database adalah sumber utama; default hanya fallback saat tabel kosong.
+      const databaseCategories = (catResult.data || []).filter(c => !['digital','kopken','fnb'].includes(String(c.id)) && !/voucher/i.test(c.name || '')).map(c => ({id:String(c.id),name:String(c.name || '')}));
+      categories = databaseCategories.length ? databaseCategories : (INITIAL_CATEGORIES || []).map(c => ({id:String(c.id),name:c.name}));
 
       // Katalog Supabase tetap menjadi sumber utama. Jika data legacy belum
       // lengkap, tambahkan produk yang hilang dari backup publik 57 produk.
@@ -2285,18 +2286,28 @@
 
     // -- LOGIKA KATEGORI ADMIN --
     async function addCategory() {
-        const name = document.getElementById('newCatName').value.trim();
-        if(!name) return;
-        const id = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        if (!id) return alert('Nama kategori tidak valid. Gunakan huruf atau angka.');
-        if (categories.some(c => c.name.toLowerCase() === name.toLowerCase() || c.id === id)) return alert('Kategori dengan nama serupa sudah ada.');
-        try {
-          const { error } = await supabaseClient.from('categories').insert({ id, name });
-          if (error) throw error;
-          document.getElementById('newCatName').value = '';
-          await loadSharedData();
-          notify('Kategori ditambahkan ke database!');
-        } catch (error) { alert('Kategori gagal disimpan: ' + error.message); }
+      const input=document.getElementById('newCatName'), name=input.value.trim();
+      if(!name) return alert('Nama kategori wajib diisi.');
+      const id=name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      if(!id) return alert('Nama kategori tidak valid.');
+      if(categories.some(c=>c.name.toLowerCase()===name.toLowerCase()||String(c.id)===id)) return alert('Kategori dengan nama serupa sudah ada.');
+      try {
+        const {error}=await supabaseClient.from('categories').upsert({id,name},{onConflict:'id'});
+        if(error) throw error;
+        uiSettings.categoryOrder=[...(uiSettings.categoryOrder||categories.map(c=>String(c.id))),id];
+        await persistStoreSettings(); input.value=''; await loadSharedData(); notify('Kategori ditambahkan dan tersimpan!');
+      } catch(error){alert('Kategori gagal disimpan: '+error.message);}
+    }
+    async function editCategory(id) {
+      const current=categories.find(c=>String(c.id)===String(id)); if(!current)return;
+      const value=prompt('Ubah nama kategori:',current.name); if(value===null)return;
+      const name=value.trim(); if(!name)return alert('Nama kategori tidak boleh kosong.');
+      if(categories.some(c=>String(c.id)!==String(id)&&c.name.toLowerCase()===name.toLowerCase()))return alert('Nama kategori sudah digunakan.');
+      try {
+        const {error}=await supabaseClient.from('categories').update({name}).eq('id',String(id));
+        if(error)throw error;
+        await loadSharedData(); notify('Nama kategori berhasil diperbarui!');
+      } catch(error){alert('Kategori gagal diedit: '+error.message);}
     }
 
     async function moveCategory(id, direction) {

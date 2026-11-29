@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261129-0935';
+      var BUILD = '20261129-1015';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -1948,6 +1948,12 @@
         supabaseClient.from('store_settings').select('*').eq('id', 1).maybeSingle()
       ]);
       const failure = catResult.error || productResult.error || settingsResult.error;
+      // ID produk yang sengaja dihapus admin harus dikecualikan dari semua
+      // sumber cadangan agar tidak muncul kembali setelah sinkronisasi.
+      const deletedProductIds = new Set(
+        (settingsResult.data && settingsResult.data.ui_settings && Array.isArray(settingsResult.data.ui_settings.deletedProductIds)
+          ? settingsResult.data.ui_settings.deletedProductIds : []).map(String)
+      );
       if (failure) console.warn('Data bersama Supabase belum lengkap; tampilan memakai data cadangan lokal:', failure);
       // Pulihkan kategori default yang mungkin belum tersimpan di database.
       // Database adalah sumber utama; default hanya fallback saat tabel kosong.
@@ -1956,7 +1962,7 @@
 
       // Katalog Supabase tetap menjadi sumber utama. Jika data legacy belum
       // lengkap, tambahkan produk yang hilang dari backup publik 57 produk.
-      const sharedProducts = (productResult.data || []).map(rowToProduct).filter(p => p.cat !== "digital" && !/voucher|netflix|fore coffee|^1x\\s/i.test(p.title || ""));
+      const sharedProducts = (productResult.data || []).map(rowToProduct).filter(p => !deletedProductIds.has(String(p.id)) && p.cat !== "digital" && !/voucher|netflix|fore coffee|^1x\\s/i.test(p.title || ""));
       const productMap = new Map(sharedProducts.map(p => [String(p.id), p]));
       // Selalu gabungkan backup katalog agar item snack dan promo tetap muncul
       // meskipun data Supabase sudah berisi lebih dari 55 produk.
@@ -2555,16 +2561,26 @@
     }
 
     async function deleteAdminProduct(id) {
-      if (confirm('Hapus produk ini permanen?')) {
-        try {
-          const { error } = await supabaseClient.from('products').delete().eq('id', id);
-          if (error) throw error;
-          await loadSharedData();
-          renderAdminTable();
-          cart = cart.filter(c => c.productId !== id);
-          updateCartBadge();
-          notify('Produk dihapus dari database.');
-        } catch (error) { alert('Produk gagal dihapus: ' + error.message); }
+      if (!confirm('Hapus produk ini permanen?')) return;
+      const key = String(id);
+      const previous = Array.isArray(uiSettings.deletedProductIds) ? [...uiSettings.deletedProductIds] : [];
+      try {
+        // Simpan penanda hapus lebih dulu agar backup/produk bawaan tidak
+        // menghidupkan kembali produk yang sama pada loadSharedData berikutnya.
+        uiSettings.deletedProductIds = [...new Set([...previous.map(String), key])];
+        await persistStoreSettings();
+        const { data: deletedRows, error } = await supabaseClient
+          .from('products').delete().eq('id', key).select('id');
+        if (error) throw error;
+        await loadSharedData();
+        renderAdminTable();
+        cart = cart.filter(item => String(item.productId) !== key);
+        updateCartBadge();
+        notify('Produk berhasil dihapus dan tidak akan muncul kembali dari backup.');
+      } catch (error) {
+        uiSettings.deletedProductIds = previous;
+        try { await persistStoreSettings(); } catch (_) {}
+        alert('Produk gagal dihapus: ' + error.message);
       }
     }
 

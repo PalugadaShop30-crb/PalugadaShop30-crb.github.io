@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261129-1015';
+      var BUILD = '20261129-2215';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -1970,7 +1970,7 @@
         const backupResponse = await fetch('/migrated-products.json?v=20261126-2030-catalog', { cache: 'no-store' });
         if (backupResponse.ok) {
           const backupProducts = await backupResponse.json();
-          (Array.isArray(backupProducts) ? backupProducts : []).filter(p => p.cat !== 'digital' && !/voucher|netflix|fore coffee|^1x\s|kantong belanja/i.test(p.title || '')).forEach(p => {
+          (Array.isArray(backupProducts) ? backupProducts : []).filter(p => !deletedProductIds.has(String(p.id)) && p.cat !== 'digital' && !/voucher|netflix|fore coffee|^1x\s|kantong belanja/i.test(p.title || '')).forEach(p => {
             const key = String(p.id);
             if (!productMap.has(key)) productMap.set(key, normalizeCatalogProduct({
               id: key, title: p.title || '', cat: p.cat || '',
@@ -1987,7 +1987,7 @@
       }
       // Jika katalog bersama kosong/tidak lengkap atau backup JSON gagal dimuat,
       // gunakan produk Kopi Kenangan yang sudah tertanam di versi pemulihan.
-      (Array.isArray(INITIAL_PRODUCTS) ? INITIAL_PRODUCTS : []).filter(p => p.cat !== 'digital' && !/voucher|netflix|fore coffee|^1x\s|kantong belanja/i.test(p.title || '')).forEach(p => {
+      (Array.isArray(INITIAL_PRODUCTS) ? INITIAL_PRODUCTS : []).filter(p => !deletedProductIds.has(String(p.id)) && p.cat !== 'digital' && !/voucher|netflix|fore coffee|^1x\s|kantong belanja/i.test(p.title || '')).forEach(p => {
         const key = String(p.id);
         if (!productMap.has(key)) productMap.set(key, normalizeCatalogProduct({ ...p }));
       });
@@ -2569,12 +2569,15 @@
         // menghidupkan kembali produk yang sama pada loadSharedData berikutnya.
         uiSettings.deletedProductIds = [...new Set([...previous.map(String), key])];
         await persistStoreSettings();
+        // Hapus dari tabel bila produk berasal dari Supabase; produk backup-only
+        // tetap dapat dihapus karena tombstone di atas juga memblokir backup.
         const { data: deletedRows, error } = await supabaseClient
           .from('products').delete().eq('id', key).select('id');
         if (error) throw error;
+        products = products.filter(product => String(product.id) !== key);
+        cart = cart.filter(item => String(item.productId) !== key);
         await loadSharedData();
         renderAdminTable();
-        cart = cart.filter(item => String(item.productId) !== key);
         updateCartBadge();
         notify('Produk berhasil dihapus dan tidak akan muncul kembali dari backup.');
       } catch (error) {

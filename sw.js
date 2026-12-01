@@ -1,4 +1,4 @@
-const CACHE_NAME = 'palugada-shell-v20261030-0540';
+const CACHE_NAME = 'palugada-shell-v20261201-0810';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

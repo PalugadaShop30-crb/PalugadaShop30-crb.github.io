@@ -1994,11 +1994,9 @@
       products = Array.from(productMap.values()).filter(p => p.cat !== 'digital' && !/voucher|netflix|fore coffee|^1x\s|kantong belanja/i.test(p.title || '')).map(normalizeCatalogProduct);
       if (settingsResult.data) {
         const settings = settingsResult.data;
+        // Pulihkan seluruh tampilan persis dari pengaturan bersama yang terakhir
+        // disimpan admin (termasuk judul, banner, teks, promo, dan konfigurasi outlet).
         uiSettings = { ...INITIAL_UI, ...(settings.ui_settings || {}) };
-        uiSettings.headerName = 'Kopi Kenangan';
-        uiSettings.headerSub = 'Menu Kopi & Outlet Pengambilan';
-        uiSettings.heroTitle = 'Selamat Datang di<br><span>Kopi Kenangan</span>';
-        uiSettings.heroSub = 'Pilih menu favorit dan gerai pengambilan pesanan Anda.';
       }
       // Tambahkan batch alamat terverifikasi tanpa menghapus outlet milik admin.
       uiSettings.outlets = mergeVerifiedOutletSeed(uiSettings.outlets, uiSettings.outletSeedRemoved);

@@ -2483,12 +2483,21 @@
           savedProduct.cat = null;
         }
         const payload = productToRow(savedProduct);
-        const { data: savedRow, error } = await supabaseClient
-          .from('products')
-          .upsert(payload, { onConflict: 'id' })
-          .select('id,addons')
+        // Produk yang sedang diedit wajib UPDATE baris yang sama; jangan
+        // mengandalkan upsert yang bisa menyamarkan kegagalan perubahan field.
+        const writeQuery = id
+          ? supabaseClient.from('products').update(payload).eq('id', String(id))
+          : supabaseClient.from('products').insert(payload);
+        const { data: savedRow, error } = await writeQuery
+          .select('id,cat,addons')
           .single();
         if (error) throw error;
+        if (String(savedRow.id) !== String(savedProduct.id)) {
+          throw new Error('ID produk yang dikembalikan database tidak cocok.');
+        }
+        if (String(savedRow.cat || '') !== String(savedProduct.cat || '')) {
+          throw new Error('Kategori belum berubah di database. Pilihan form: "' + (categorySelectAtSave?.selectedOptions?.[0]?.textContent?.trim() || 'Tanpa kategori') + '", kategori tersimpan: "' + String(savedRow.cat || 'Tanpa kategori') + '".');
+        }
 
         // Pastikan pilihan grup benar-benar ikut tersimpan, bukan hanya menerima respons sukses.
         const storedGroups = ((Array.isArray(savedRow && savedRow.addons) ? savedRow.addons : [])
@@ -2496,14 +2505,19 @@
         if (optionGroups.length && JSON.stringify(storedGroups) !== JSON.stringify(optionGroups)) {
           throw new Error('Data produk tersimpan, tetapi pilihan tambahan tidak cocok saat dibaca kembali dari database. Periksa izin/format kolom addons di Supabase.');
         }
+        // Baca ulang produk dari database dan pastikan kategori hasil refresh tetap sama.
         await loadSharedData();
         const refreshed = products.find(p => String(p.id) === String(savedProduct.id));
+        if (!refreshed) throw new Error('Produk berhasil dikirim, tetapi tidak ditemukan saat katalog dimuat ulang.');
+        if (String(refreshed.cat || '') !== String(savedProduct.cat || '')) {
+          throw new Error('Kategori sudah dikirim tetapi berubah saat katalog dimuat ulang. Database: "' + String(savedRow.cat || 'Tanpa kategori') + '", katalog: "' + String(refreshed.cat || 'Tanpa kategori') + '".');
+        }
         if (optionGroups.length && JSON.stringify((refreshed && refreshed.optionGroups) || []) !== JSON.stringify(optionGroups)) {
           throw new Error('Database menerima simpanan, tetapi data pilihan belum terbaca kembali. Silakan periksa struktur kolom addons.');
         }
         resetProductForm();
         renderAdminTable();
-        notify('Produk dan pilihan berhasil disimpan serta diverifikasi dari database!');
+        notify('Produk, kategori, dan pilihan berhasil disimpan serta diverifikasi dari database!');
       } catch (error) {
         alert('Produk gagal disimpan: ' + error.message);
       }

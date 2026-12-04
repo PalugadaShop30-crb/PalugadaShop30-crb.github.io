@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261201-1015';
+      var BUILD = '20261204-1913';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -415,9 +415,42 @@
       .checkout-sticky-footer { background:#2b1002; }
     }
 
+  
+    /* Live Chat CS */
+    .cs-fab{position:fixed;right:18px;bottom:18px;z-index:9000;border:0;border-radius:999px;background:#78350f;color:#fff;padding:14px 18px;font-weight:800;box-shadow:0 8px 24px #0003;cursor:pointer}
+    .cs-fab i{margin-right:7px}.cs-panel{position:fixed;right:16px;bottom:82px;z-index:9001;width:min(370px,calc(100vw - 24px));height:min(560px,calc(100dvh - 115px));background:#fff;border:1px solid #e7e5e4;border-radius:18px;box-shadow:0 18px 55px #0004;display:none;overflow:hidden}
+    .cs-panel.open{display:flex;flex-direction:column}.cs-head{background:#2b1002;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+    .cs-head small{display:block;color:#fcd9a5;font-size:11px;margin-top:3px}.cs-head button{background:#ffffff20;color:#fff;border:0;border-radius:8px;padding:7px 10px}
+    .cs-start{padding:16px;display:grid;gap:10px}.cs-start input,.cs-compose input{width:100%;padding:11px;border:1px solid #d6d3d1;border-radius:10px;font:inherit;font-size:13px}
+    .cs-messages{padding:14px;flex:1;overflow:auto;background:#faf8f5;display:flex;flex-direction:column;gap:9px}
+    .cs-bubble{max-width:85%;padding:9px 11px;border-radius:13px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+    .cs-bubble.customer{align-self:flex-end;background:#78350f;color:#fff;border-bottom-right-radius:4px}.cs-bubble.admin{align-self:flex-start;background:#fff;border:1px solid #e7e5e4;color:#292524;border-bottom-left-radius:4px}
+    .cs-compose{display:flex;gap:8px;padding:10px;border-top:1px solid #eee}.cs-compose button{border:0;border-radius:10px;background:#d97706;color:#fff;padding:0 15px;font-weight:800}
+    .cs-admin-list{display:grid;gap:8px}.cs-admin-convo{width:100%;text-align:left;border:1px solid #e7e5e4;border-radius:12px;background:#fff;padding:11px;cursor:pointer}.cs-admin-convo strong{display:block}.cs-admin-convo small{color:#78716c}
+    .cs-admin-chat{border:1px solid #e7e5e4;border-radius:12px;overflow:hidden;margin-top:12px}.cs-admin-chat .cs-messages{height:300px;max-height:45vh}
+    @media(max-width:480px){.cs-fab{right:12px;bottom:12px}.cs-panel{right:8px;bottom:72px;width:calc(100vw - 16px);height:min(570px,calc(100dvh - 90px))}}
+
   </style>
 </head>
 <body>
+
+
+  <button class="cs-fab" type="button" onclick="toggleCustomerChat()"><i class="fa-solid fa-comments"></i> Chat CS</button>
+  <section class="cs-panel" id="customerChatPanel" aria-label="Live Chat Customer Service">
+    <div class="cs-head"><div><strong>Customer Service</strong><small id="csCustomerStatus">Kami siap membantu</small></div><button type="button" onclick="toggleCustomerChat()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div id="csCustomerStart" class="cs-start">
+      <p style="font-size:13px;color:#57534e">Isi data singkat untuk mulai chat dengan admin.</p>
+      <input id="csCustomerName" maxlength="80" placeholder="Nama kamu">
+      <input id="csCustomerPhone" maxlength="30" placeholder="Nomor WhatsApp">
+      <button type="button" class="btn-buy" onclick="startCustomerChat()">Mulai Chat</button>
+      <p id="csCustomerError" style="font-size:11px;color:#b91c1c"></p>
+    </div>
+    <div id="csCustomerMessages" class="cs-messages" style="display:none"></div>
+    <form id="csCustomerCompose" class="cs-compose" style="display:none" onsubmit="sendCustomerChat(event)">
+      <input id="csCustomerMessage" maxlength="2000" placeholder="Tulis pesan..." autocomplete="off">
+      <button type="submit">Kirim</button>
+    </form>
+  </section>
 
   <!-- TOP RUNNING TEXT -->
   <div class="topbar">
@@ -661,11 +694,25 @@
         <button onclick="switchAdminTab('tabForm')" class="admin-tab" id="btnTabForm">Form Checkout</button>
         <button onclick="switchAdminTab('tabSetting')" class="admin-tab" id="btnTabSetting">WA & QRIS</button>
         <button onclick="switchAdminTab('tabOutlets')" class="admin-tab" id="btnTabOutlets">Gerai / Outlet</button>
+        <button onclick="switchAdminTab('tabCSChat');loadAdminChatList()" class="admin-tab" id="btnTabCSChat">Live Chat CS</button>
         <button onclick="switchAdminTab('tabOrders');loadAdminOrders()" class="admin-tab" id="btnTabOrders">Pesanan KopKen</button>
       </div>
 
       <!-- TAB 1: KELOLA PRODUK -->
 
+
+      <div id="tabCSChat" style="display:none;">
+        <div style="background:#fff;padding:14px;border:1px solid #e7e5e4;border-radius:14px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>Percakapan pelanggan</strong><button type="button" onclick="loadAdminChatList()" style="padding:8px 12px;border:1px solid #d6d3d1;border-radius:9px;background:#fafaf9;font-weight:700">Muat ulang</button></div>
+          <p style="font-size:12px;color:#78716c;margin-top:6px">Pilih percakapan untuk membaca dan membalas pesan pelanggan.</p>
+        </div>
+        <div id="csAdminConversations" class="cs-admin-list"><p style="font-size:12px;color:#78716c">Memuat percakapan...</p></div>
+        <div id="csAdminActiveChat" class="cs-admin-chat" style="display:none">
+          <div style="padding:11px;background:#2b1002;color:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center"><strong id="csAdminActiveName">Pelanggan</strong><button type="button" onclick="closeAdminChatConversation()" style="border:0;border-radius:8px;padding:7px 9px">Tutup chat</button></div>
+          <div id="csAdminMessages" class="cs-messages"></div>
+          <form class="cs-compose" onsubmit="sendAdminChat(event)"><input id="csAdminMessage" maxlength="2000" placeholder="Balas pesan pelanggan..."><button type="submit">Kirim</button></form>
+        </div>
+      </div>
       <div id="tabOrders" style="display:none;">
         <div style="background:#fff;padding:14px;border:1px solid #e7e5e4;border-radius:14px;margin-bottom:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>Pesanan masuk Palugada</strong>
@@ -2118,7 +2165,7 @@
     }
 
     function switchAdminTab(tabId) {
-        ['tabProduk', 'tabKategori', 'tabUI', 'tabForm', 'tabSetting', 'tabOutlets', 'tabOrders'].forEach(id => {
+        ['tabProduk', 'tabKategori', 'tabUI', 'tabForm', 'tabSetting', 'tabOutlets', 'tabOrders', 'tabCSChat'].forEach(id => {
             document.getElementById(id).style.display = 'none';
         });
         document.getElementById(tabId).style.display = 'block';
@@ -2885,6 +2932,70 @@
         if (waButton) waButton.href = `https://wa.me/${storeWA}`;
         notify('WhatsApp & QRIS tersimpan untuk semua pengunjung!');
       } catch (error) { alert('Pengaturan gagal disimpan: ' + error.message); }
+    }
+
+
+    // ===== LIVE CHAT CUSTOMER SERVICE =====
+    let csCustomerConversation = null, csCustomerToken = null, csAdminConversation = null;
+    let csCustomerPoll = null, csAdminPoll = null;
+    const CS_CHAT_STORAGE_KEY = 'palugada_cs_chat_v1';
+    function toggleCustomerChat(){
+      const panel=document.getElementById('customerChatPanel'); panel.classList.toggle('open');
+      if(panel.classList.contains('open')) restoreCustomerChat();
+    }
+    async function restoreCustomerChat(){
+      if(csCustomerConversation && csCustomerToken){document.getElementById('csCustomerStart').style.display='none';document.getElementById('csCustomerMessages').style.display='flex';document.getElementById('csCustomerCompose').style.display='flex';await loadCustomerChatMessages();startCustomerChatPolling();return;}
+      try{const saved=JSON.parse(localStorage.getItem(CS_CHAT_STORAGE_KEY)||'null');if(saved?.id&&saved?.token){csCustomerConversation=saved.id;csCustomerToken=saved.token;document.getElementById('csCustomerStart').style.display='none';document.getElementById('csCustomerMessages').style.display='flex';document.getElementById('csCustomerCompose').style.display='flex';await loadCustomerChatMessages();startCustomerChatPolling();}}catch(e){console.warn('Chat lama tidak dapat dipulihkan',e);}
+    }
+    async function startCustomerChat(){
+      const name=document.getElementById('csCustomerName').value.trim(),phone=document.getElementById('csCustomerPhone').value.trim(),err=document.getElementById('csCustomerError');
+      err.textContent='';
+      try{const {data,error}=await supabaseClient.rpc('cs_chat_create',{p_name:name,p_phone:phone});if(error)throw error;
+        csCustomerConversation=data.id;csCustomerToken=data.token;localStorage.setItem(CS_CHAT_STORAGE_KEY,JSON.stringify({id:data.id,token:data.token}));
+        document.getElementById('csCustomerStart').style.display='none';document.getElementById('csCustomerMessages').style.display='flex';document.getElementById('csCustomerCompose').style.display='flex';document.getElementById('csCustomerStatus').textContent='Terhubung · '+data.name;
+        await loadCustomerChatMessages();startCustomerChatPolling();
+      }catch(e){err.textContent='Gagal memulai chat: '+e.message;}
+    }
+    function renderChatMessages(target,messages,side){
+      target.innerHTML=messages.map(m=>'<div class="cs-bubble '+(m.sender==='customer'?'customer':'admin')+'">'+escapeHTML(m.body)+'<small style="display:block;opacity:.65;font-size:9px;margin-top:4px">'+new Date(m.created_at).toLocaleString('id-ID')+'</small></div>').join('');
+      target.scrollTop=target.scrollHeight;
+    }
+    async function loadCustomerChatMessages(){
+      if(!csCustomerConversation||!csCustomerToken)return;
+      const {data,error}=await supabaseClient.rpc('cs_chat_get_customer',{p_conversation:csCustomerConversation,p_token:csCustomerToken});
+      if(error){document.getElementById('csCustomerStatus').textContent='Koneksi chat terputus';return;}
+      renderChatMessages(document.getElementById('csCustomerMessages'),data||[]);
+    }
+    function startCustomerChatPolling(){if(csCustomerPoll)clearInterval(csCustomerPoll);csCustomerPoll=setInterval(loadCustomerChatMessages,4000);}
+    async function sendCustomerChat(event){
+      event.preventDefault();const input=document.getElementById('csCustomerMessage'),body=input.value.trim();if(!body)return;
+      input.disabled=true;try{const {error}=await supabaseClient.rpc('cs_chat_send_customer',{p_conversation:csCustomerConversation,p_token:csCustomerToken,p_body:body});if(error)throw error;input.value='';await loadCustomerChatMessages();}
+      catch(e){alert('Pesan gagal dikirim: '+e.message);}finally{input.disabled=false;input.focus();}
+    }
+    async function loadAdminChatList(){
+      const target=document.getElementById('csAdminConversations');target.innerHTML='<p style="font-size:12px;color:#78716c">Memuat...</p>';
+      try{const {data,error}=await supabaseClient.rpc('cs_chat_admin_list');if(error)throw error;
+        target.innerHTML=(data||[]).length?(data||[]).map(c=>'<button class="cs-admin-convo" type="button" onclick="openAdminChatConversation(\''+c.id+'\',\''+escapeHTML(c.customer_name).replace(/'/g,'&#39;')+'\')"><strong>'+escapeHTML(c.customer_name)+' · '+(Number(c.unread)>0?'<span style="color:#dc2626">'+c.unread+' baru</span>':'')+'</strong><small>'+escapeHTML(c.customer_phone)+' · '+(c.status==='open'?'Aktif':'Ditutup')+'</small><div style="font-size:12px;margin-top:5px;color:#57534e">'+escapeHTML(c.last_message||'Belum ada pesan')+'</div></button>').join(''):'<p style="font-size:12px;color:#78716c">Belum ada percakapan.</p>';
+      }catch(e){target.innerHTML='<p style="font-size:12px;color:#b91c1c">Gagal memuat chat: '+escapeHTML(e.message)+'</p>';}
+    }
+    async function openAdminChatConversation(id,name){
+      csAdminConversation=id;document.getElementById('csAdminActiveName').textContent=name;document.getElementById('csAdminActiveChat').style.display='block';await loadAdminChatMessages();
+      if(csAdminPoll)clearInterval(csAdminPoll);csAdminPoll=setInterval(async()=>{await loadAdminChatMessages();await loadAdminChatList();},4000);
+    }
+    async function loadAdminChatMessages(){
+      if(!csAdminConversation)return;try{const {data,error}=await supabaseClient.rpc('cs_chat_admin_get',{p_conversation:csAdminConversation});if(error)throw error;renderChatMessages(document.getElementById('csAdminMessages'),data||[]);}
+      catch(e){document.getElementById('csAdminMessages').innerHTML='<p style="color:#b91c1c;font-size:12px">Gagal memuat pesan: '+escapeHTML(e.message)+'</p>';}
+    }
+    async function sendAdminChat(event){
+      event.preventDefault();const input=document.getElementById('csAdminMessage'),body=input.value.trim();if(!body||!csAdminConversation)return;input.disabled=true;
+      try{const {error}=await supabaseClient.rpc('cs_chat_send_admin',{p_conversation:csAdminConversation,p_body:body});if(error)throw error;input.value='';await loadAdminChatMessages();await loadAdminChatList();}
+      catch(e){alert('Balasan gagal dikirim: '+e.message);}finally{input.disabled=false;input.focus();}
+    }
+    async function closeAdminChatConversation(){
+      if(!csAdminConversation||!confirm('Tutup percakapan ini?'))return;
+      try{const {error}=await supabaseClient.rpc('cs_chat_admin_close',{p_conversation:csAdminConversation});if(error)throw error;
+        csAdminConversation=null;if(csAdminPoll)clearInterval(csAdminPoll);csAdminPoll=null;document.getElementById('csAdminActiveChat').style.display='none';await loadAdminChatList();
+      }catch(e){alert('Chat gagal ditutup: '+e.message);}
     }
 
     // INISIALISASI: tampilkan UI langsung agar halaman tidak kosong/terlihat tertinggal

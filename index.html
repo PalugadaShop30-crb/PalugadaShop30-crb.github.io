@@ -2166,7 +2166,7 @@
 
     function switchAdminTab(tabId) {
         ['tabProduk', 'tabKategori', 'tabUI', 'tabForm', 'tabSetting', 'tabOutlets', 'tabOrders', 'tabCSChat'].forEach(id => {
-            document.getElementById(id).style.display = 'none';
+            const el=document.getElementById(id); if(el) el.style.display = 'none';
         });
         document.getElementById(tabId).style.display = 'block';
 
@@ -2974,16 +2974,23 @@
     }
     async function loadAdminChatList(){
       const target=document.getElementById('csAdminConversations');target.innerHTML='<p style="font-size:12px;color:#78716c">Memuat...</p>';
-      try{const {data,error}=await supabaseClient.rpc('cs_chat_admin_list');if(error)throw error;
-        target.innerHTML=(data||[]).length?(data||[]).map(c=>'<button class="cs-admin-convo" type="button" onclick="openAdminChatConversation(\''+c.id+'\',\''+escapeHTML(c.customer_name).replace(/'/g,'&#39;')+'\')"><strong>'+escapeHTML(c.customer_name)+' · '+(Number(c.unread)>0?'<span style="color:#dc2626">'+c.unread+' baru</span>':'')+'</strong><small>'+escapeHTML(c.customer_phone)+' · '+(c.status==='open'?'Aktif':'Ditutup')+'</small><div style="font-size:12px;margin-top:5px;color:#57534e">'+escapeHTML(c.last_message||'Belum ada pesan')+'</div></button>').join(''):'<p style="font-size:12px;color:#78716c">Belum ada percakapan.</p>';
+      try{
+        const {data,error}=await supabaseClient.rpc('cs_chat_admin_list');if(error)throw error;
+        const rows=data||[];
+        target.innerHTML=rows.length?rows.map(c=>'<button class="cs-admin-convo" type="button" data-chat-id="'+c.id+'"><strong>'+escapeHTML(c.customer_name)+' · '+(Number(c.unread)>0?'<span style="color:#dc2626">'+c.unread+' baru</span>':'')+'</strong><small>'+escapeHTML(c.customer_phone)+' · '+(c.status==='open'?'Aktif':'Ditutup')+'</small><div style="font-size:12px;margin-top:5px;color:#57534e">'+escapeHTML(c.last_message||'Belum ada pesan')+'</div></button>').join(''):'<p style="font-size:12px;color:#78716c">Belum ada percakapan.</p>';
+        target.querySelectorAll('[data-chat-id]').forEach(btn=>btn.addEventListener('click',()=>{const c=rows.find(x=>x.id===btn.dataset.chatId);if(c)openAdminChatConversation(c.id,c.customer_name,c.status);}));
       }catch(e){target.innerHTML='<p style="font-size:12px;color:#b91c1c">Gagal memuat chat: '+escapeHTML(e.message)+'</p>';}
     }
-    async function openAdminChatConversation(id,name){
-      csAdminConversation=id;document.getElementById('csAdminActiveName').textContent=name;document.getElementById('csAdminActiveChat').style.display='block';await loadAdminChatMessages();
+    async function openAdminChatConversation(id,name,status){
+      csAdminConversation=id;document.getElementById('csAdminActiveName').textContent=name+(status==='closed'?' · Ditutup':'');document.getElementById('csAdminActiveChat').style.display='block';
+      document.getElementById('csAdminActiveChat').querySelector('form').style.display=status==='closed'?'none':'flex';
+      document.getElementById('csAdminActiveChat').querySelector('button[onclick="closeAdminChatConversation()"]').style.display=status==='closed'?'none':'inline-block';
+      await loadAdminChatMessages();
       if(csAdminPoll)clearInterval(csAdminPoll);csAdminPoll=setInterval(async()=>{await loadAdminChatMessages();await loadAdminChatList();},4000);
     }
     async function loadAdminChatMessages(){
-      if(!csAdminConversation)return;try{const {data,error}=await supabaseClient.rpc('cs_chat_admin_get',{p_conversation:csAdminConversation});if(error)throw error;renderChatMessages(document.getElementById('csAdminMessages'),data||[]);}
+      if(!csAdminConversation)return;
+      try{const {data,error}=await supabaseClient.rpc('cs_chat_admin_get',{p_conversation:csAdminConversation});if(error)throw error;renderChatMessages(document.getElementById('csAdminMessages'),data||[]);}
       catch(e){document.getElementById('csAdminMessages').innerHTML='<p style="color:#b91c1c;font-size:12px">Gagal memuat pesan: '+escapeHTML(e.message)+'</p>';}
     }
     async function sendAdminChat(event){

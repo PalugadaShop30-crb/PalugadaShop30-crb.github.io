@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261204-2030';
+      var BUILD = '20261205-0610';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -469,7 +469,7 @@
         </div>
       </div>
       <div style="display: flex; gap: 8px;">
-        <button onclick="openBuyerOrders()" class="btn-cart" style="background:#78350f;"><i class="fa-solid fa-receipt"></i> <span class="hidden sm:inline">Riwayat</span></button>
+        <button onclick="openBuyerOrders()" class="btn-cart" style="background:#78350f;"><i class="fa-solid fa-receipt"></i> <span class="hidden sm:inline">Riwayat &amp; Cek Pesanan</span></button>
         <button onclick="openCartModal()" class="btn-cart">
           <i class="fa-solid fa-cart-shopping"></i> <span class="hidden sm:inline">Keranjang</span>
           <div class="cart-badge" id="cartBadge">0</div>

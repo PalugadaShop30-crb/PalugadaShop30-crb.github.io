@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261204-1913';
+      var BUILD = '20261204-2030';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -2943,16 +2943,47 @@
       const panel=document.getElementById('customerChatPanel'); panel.classList.toggle('open');
       if(panel.classList.contains('open')) restoreCustomerChat();
     }
+    function resetCustomerChatUI(){
+      csCustomerConversation=null;csCustomerToken=null;
+      if(csCustomerPoll)clearInterval(csCustomerPoll);csCustomerPoll=null;
+      localStorage.removeItem(CS_CHAT_STORAGE_KEY);
+      document.getElementById('csCustomerMessages').innerHTML='';
+      document.getElementById('csCustomerMessages').style.display='none';
+      document.getElementById('csCustomerCompose').style.display='none';
+      document.getElementById('csCustomerStart').style.display='grid';
+      document.getElementById('csCustomerMessage').value='';
+      document.getElementById('csCustomerStatus').textContent='Chat sebelumnya sudah ditutup · Mulai chat baru';
+    }
     async function restoreCustomerChat(){
-      if(csCustomerConversation && csCustomerToken){document.getElementById('csCustomerStart').style.display='none';document.getElementById('csCustomerMessages').style.display='flex';document.getElementById('csCustomerCompose').style.display='flex';await loadCustomerChatMessages();startCustomerChatPolling();return;}
-      try{const saved=JSON.parse(localStorage.getItem(CS_CHAT_STORAGE_KEY)||'null');if(saved?.id&&saved?.token){csCustomerConversation=saved.id;csCustomerToken=saved.token;document.getElementById('csCustomerStart').style.display='none';document.getElementById('csCustomerMessages').style.display='flex';document.getElementById('csCustomerCompose').style.display='flex';await loadCustomerChatMessages();startCustomerChatPolling();}}catch(e){console.warn('Chat lama tidak dapat dipulihkan',e);}
+      try{
+        const saved=JSON.parse(localStorage.getItem(CS_CHAT_STORAGE_KEY)||'null');
+        if(saved?.id&&saved?.token){
+          const {data,error}=await supabaseClient.rpc('cs_chat_customer_status',{p_conversation:saved.id,p_token:saved.token});
+          if(error)throw error;
+          if(data?.status==='open'){
+            csCustomerConversation=saved.id;csCustomerToken=saved.token;
+            document.getElementById('csCustomerStart').style.display='none';
+            document.getElementById('csCustomerMessages').style.display='flex';
+            document.getElementById('csCustomerCompose').style.display='flex';
+            await loadCustomerChatMessages();startCustomerChatPolling();return;
+          }
+          resetCustomerChatUI();
+        }
+      }catch(e){console.warn('Status chat tidak dapat diperiksa:',e);}
     }
     async function startCustomerChat(){
       const name=document.getElementById('csCustomerName').value.trim(),phone=document.getElementById('csCustomerPhone').value.trim(),err=document.getElementById('csCustomerError');
       err.textContent='';
-      try{const {data,error}=await supabaseClient.rpc('cs_chat_create',{p_name:name,p_phone:phone});if(error)throw error;
-        csCustomerConversation=data.id;csCustomerToken=data.token;localStorage.setItem(CS_CHAT_STORAGE_KEY,JSON.stringify({id:data.id,token:data.token}));
-        document.getElementById('csCustomerStart').style.display='none';document.getElementById('csCustomerMessages').style.display='flex';document.getElementById('csCustomerCompose').style.display='flex';document.getElementById('csCustomerStatus').textContent='Terhubung · '+data.name;
+      try{
+        if(csCustomerPoll)clearInterval(csCustomerPoll);csCustomerPoll=null;
+        const {data,error}=await supabaseClient.rpc('cs_chat_create',{p_name:name,p_phone:phone});if(error)throw error;
+        csCustomerConversation=data.id;csCustomerToken=data.token;
+        localStorage.setItem(CS_CHAT_STORAGE_KEY,JSON.stringify({id:data.id,token:data.token}));
+        document.getElementById('csCustomerMessages').innerHTML='';
+        document.getElementById('csCustomerStart').style.display='none';
+        document.getElementById('csCustomerMessages').style.display='flex';
+        document.getElementById('csCustomerCompose').style.display='flex';
+        document.getElementById('csCustomerStatus').textContent='Terhubung · '+data.name;
         await loadCustomerChatMessages();startCustomerChatPolling();
       }catch(e){err.textContent='Gagal memulai chat: '+e.message;}
     }
@@ -2962,6 +2993,9 @@
     }
     async function loadCustomerChatMessages(){
       if(!csCustomerConversation||!csCustomerToken)return;
+      const {data:statusData,error:statusError}=await supabaseClient.rpc('cs_chat_customer_status',{p_conversation:csCustomerConversation,p_token:csCustomerToken});
+      if(statusError){document.getElementById('csCustomerStatus').textContent='Koneksi chat terputus';return;}
+      if(!statusData||statusData.status!=='open'){resetCustomerChatUI();return;}
       const {data,error}=await supabaseClient.rpc('cs_chat_get_customer',{p_conversation:csCustomerConversation,p_token:csCustomerToken});
       if(error){document.getElementById('csCustomerStatus').textContent='Koneksi chat terputus';return;}
       renderChatMessages(document.getElementById('csCustomerMessages'),data||[]);

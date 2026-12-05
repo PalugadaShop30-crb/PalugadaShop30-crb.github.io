@@ -429,6 +429,9 @@
     .cs-admin-list{display:grid;gap:8px}.cs-admin-convo{width:100%;text-align:left;border:1px solid #e7e5e4;border-radius:12px;background:#fff;padding:11px;cursor:pointer}.cs-admin-convo strong{display:block}.cs-admin-convo small{color:#78716c}
     .cs-admin-chat{border:1px solid #e7e5e4;border-radius:12px;overflow:hidden;margin-top:12px}.cs-admin-chat .cs-messages{height:300px;max-height:45vh}
     @media(max-width:480px){.cs-fab{right:12px;bottom:12px}.cs-panel{right:8px;bottom:72px;width:calc(100vw - 16px);height:min(570px,calc(100dvh - 90px))}}
+    /* Hindari tombol Chat CS menutupi tombol aksi saat modal/checkout terbuka */
+    body:has(.modal-overlay.open) .cs-fab,
+    body:has(.modal-overlay.open) .cs-panel { display:none !important; }
 
   </style>
 </head>

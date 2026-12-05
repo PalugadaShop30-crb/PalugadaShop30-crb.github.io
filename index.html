@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261205-0610';
+      var BUILD = '20261205-1648';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -892,6 +892,12 @@
       <div id="tabSetting" style="display: none;">
         <div style="background: #fff; padding: 16px; border-radius: 16px; border: 1px solid #e7e5e4;">
             <div class="admin-section-title"><i class="fa-brands fa-whatsapp"></i> Nomor Penerima & <i class="fa-solid fa-qrcode"></i> Foto QRIS</div>
+            <div style="margin:16px 0;padding:14px;border:1px solid #fbbf24;border-radius:12px;background:#fffbeb;">
+              <div class="admin-section-title"><i class="fa-solid fa-bell"></i> Notifikasi Pesanan ke HP</div>
+              <p style="font-size:12px;color:#78716c;line-height:1.5;margin:6px 0 10px;">Aktifkan agar HP menerima notifikasi saat pelanggan membuat pesanan baru, termasuk ketika browser ditutup.</p>
+              <button type="button" id="enableOrderPushButton" onclick="enableOrderPush()" class="btn-buy"><i class="fa-solid fa-bell"></i> Aktifkan Notifikasi Pesanan</button>
+              <p id="orderPushStatus" role="status" style="font-size:12px;margin-top:8px;color:#78716c;">Belum diaktifkan pada perangkat ini.</p>
+            </div>
             <div style="margin:16px 0;padding:14px;border:1px solid #e7e5e4;border-radius:12px;background:#fffbeb;">
               <div class="admin-section-title"><i class="fa-solid fa-key"></i> Ubah Password Admin</div>
               <form onsubmit="changeAdminPassword(event)">
@@ -1819,12 +1825,60 @@
         alert('Pesanan gagal disimpan ke panel admin. Silakan coba lagi. Detail: ' + error.message);
         return;
       }
+      // Push dijalankan setelah order tersimpan; kegagalan push tidak membatalkan order.
+      supabaseClient.functions.invoke('order-push', {
+        body: { action: 'send', order_code: orderRef, tracking_token: trackingKey }
+      }).then(({ error }) => { if (error) console.warn('Notifikasi pesanan tidak terkirim:', error.message); });
       openBuyerOrders(orderRef);
     }
 
     // ==========================================
     // SISTEM ADMIN & KOMPRES FOTO
     // ==========================================
+    // ===== PUSH NOTIFICATION PESANAN BARU =====
+    const ORDER_PUSH_VAPID_PUBLIC = 'BLjxm7jIVn_aSg9uz9J9cp-Bs-ZuZ8fbJW7gLkTIRKwzmyg-I6xL2x-e1Yznls1hzxf7yxpP47IxZcTtcGx0WH0';
+    function orderPushBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const raw = atob((base64String + padding).replace(/-/g, '+').replace(/_/g, '/'));
+      return Uint8Array.from(raw, char => char.charCodeAt(0));
+    }
+    async function enableOrderPush() {
+      const button = document.getElementById('enableOrderPushButton');
+      const status = document.getElementById('orderPushStatus');
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        status.textContent = 'Browser ini belum mendukung notifikasi push. Coba Chrome terbaru di Android.';
+        status.style.color = '#b91c1c'; return;
+      }
+      button.disabled = true; status.textContent = 'Meminta izin notifikasi...';
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error('Izin notifikasi belum diizinkan. Aktifkan izin notifikasi situs di pengaturan browser.');
+        const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData.session) throw new Error('Sesi admin tidak ditemukan. Silakan login ulang.');
+        const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+        await navigator.serviceWorker.ready;
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: orderPushBase64ToUint8Array(ORDER_PUSH_VAPID_PUBLIC)
+          });
+        }
+        const { data, error } = await supabaseClient.functions.invoke('order-push', {
+          body: { action: 'subscribe', subscription: subscription.toJSON() }
+        });
+        if (error) throw error;
+        if (!data?.success) throw new Error(data?.error || 'Pendaftaran perangkat gagal.');
+        status.textContent = 'Aktif! HP ini akan menerima notifikasi saat ada pesanan baru.';
+        status.style.color = '#047857';
+        button.innerHTML = '<i class="fa-solid fa-check"></i> Notifikasi Aktif';
+      } catch (error) {
+        status.textContent = error.message || 'Notifikasi gagal diaktifkan.';
+        status.style.color = '#b91c1c';
+      } finally { button.disabled = false; }
+    }
+
     function openAdmin() {
       // Buka login langsung, jangan menunggu request Supabase sebelum ada respons visual.
       const loginModal = document.getElementById('loginModal');

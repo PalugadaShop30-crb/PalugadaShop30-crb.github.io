@@ -2599,6 +2599,22 @@
         if (String(savedRow.id) !== String(savedProduct.id)) {
           throw new Error('ID produk yang dikembalikan database tidak cocok.');
         }
+
+        // Tegaskan penyimpanan kategori secara terpisah. Pada beberapa data lama,
+        // payload gabungan produk dapat kembali dengan cat kosong walau pilihan form valid.
+        // Jangan lanjut sebelum nilai FK yang dipilih benar-benar tersimpan.
+        if (cat) {
+          const { data: categoryWriteRow, error: categoryWriteError } = await supabaseClient
+            .from('products').update({ cat: String(cat) }).eq('id', String(savedProduct.id))
+            .select('id,cat').single();
+          if (categoryWriteError) throw new Error('Kategori gagal diperbarui: ' + categoryWriteError.message);
+          if (String(categoryWriteRow.cat || '') !== String(cat)) {
+            throw new Error('Kategori belum tersimpan. Pilihan: "' + cat + '", database: "' + String(categoryWriteRow.cat || 'Tanpa kategori') + '".');
+          }
+          savedRow.cat = categoryWriteRow.cat;
+        } else {
+          savedRow.cat = null;
+        }
         if (String(savedRow.cat || '') !== String(savedProduct.cat || '')) {
           throw new Error('Kategori belum berubah di database. Pilihan form: "' + (categorySelectAtSave?.selectedOptions?.[0]?.textContent?.trim() || 'Tanpa kategori') + '", kategori tersimpan: "' + String(savedRow.cat || 'Tanpa kategori') + '".');
         }

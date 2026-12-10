@@ -2302,9 +2302,12 @@
         if (error) throw error;
         const order = Array.isArray(data) ? data[0] : data;
         if (!order) throw new Error('Pesanan tidak ditemukan. Periksa kembali kode pesanan.');
-        const steps = ['Menunggu diproses admin','Sudah dipesan ke Kopi Kenangan','Sedang disiapkan','Siap diambil','Selesai'];
-        const current = steps.indexOf(order.status);
-        const stepDescriptions = ['Verifikasi pembayaran','Pesanan dibuat','Kopi diracik / antrean','Siap diambil','Pesanan selesai'];
+        // Status lama "Sudah dipesan ke Kopi Kenangan" digabung ke tahap
+        // "Sedang disiapkan" agar riwayat lama tetap tampil dengan benar.
+        const displayStatus = order.status === 'Sudah dipesan ke Kopi Kenangan' ? 'Sedang disiapkan' : order.status;
+        const steps = ['Menunggu diproses admin','Sedang disiapkan','Siap diambil','Selesai'];
+        const current = steps.indexOf(displayStatus);
+        const stepDescriptions = ['Verifikasi pembayaran','Kopi diracik / antrean','Siap diambil','Pesanan selesai'];
         const timeline = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:3px;overflow-x:auto;padding:10px 2px 14px;background:#fff;border:1px solid #e7e5e4;border-radius:14px;">'+steps.map((step,index) => '<div style="flex:1;min-width:62px;text-align:center;position:relative;">'+(index<steps.length-1?'<span style="position:absolute;height:4px;top:17px;left:calc(50% + 18px);width:calc(100% - 36px);background:'+(index<current?'#15803d':'#e7e5e4')+';z-index:0;"></span>':'')+'<span style="position:relative;z-index:1;margin:0 auto 8px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:'+(index<=current?'#15803d':'#e7e5e4')+';color:white;font-weight:800;">'+(index<=current?'✓':index+1)+'</span><b style="display:block;font-size:10px;line-height:1.2;color:'+(index<=current?'#292524':'#a8a29e')+';">'+escapeHTML(step)+'</b><small style="display:block;font-size:9px;line-height:1.25;color:#a8a29e;margin-top:4px;">'+stepDescriptions[index]+'</small></div>').join('')+'</div>';
         const outletInfo = order.outlet || {};
         const buyerInfo = order.buyer_data || {};
@@ -2346,8 +2349,9 @@
             return '<div style="padding:10px 0;border-bottom:1px dashed #e7e5e4;"><b>' + escapeHTML(item.title) + '</b><div>' + Number(item.quantity || 0) + ' × ' + formatRp(item.unit_price || 0) + ' = <b>' + formatRp(item.line_total || 0) + '</b></div>' + addonText + '</div>';
           }).join('');
           const code = escapeHTML(order.order_code || '-');
-          const statuses = ['Menunggu diproses admin','Sudah dipesan ke Kopi Kenangan','Sedang disiapkan','Siap diambil','Selesai','Dibatalkan'];
-          const options = statuses.map(v => '<option value="' + escapeHTML(v) + '" ' + (order.status === v ? 'selected' : '') + '>' + escapeHTML(v) + '</option>').join('');
+          const statuses = ['Menunggu diproses admin','Sedang disiapkan','Siap diambil','Selesai','Dibatalkan'];
+          const currentAdminStatus = order.status === 'Sudah dipesan ke Kopi Kenangan' ? 'Sedang disiapkan' : order.status;
+          const options = statuses.map(v => '<option value="' + escapeHTML(v) + '" ' + (currentAdminStatus === v ? 'selected' : '') + '>' + escapeHTML(v) + '</option>').join('');
           return '<article style="background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:14px;margin-bottom:12px;">' +
             '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>' + code + '</strong><strong>' + formatRp(order.total || 0) + '</strong></div>' +
             '<div style="font-size:12px;color:#57534e;margin:8px 0;"><b>Pembeli:</b> ' + escapeHTML(buyerName) + '<br><b>Outlet:</b> ' + escapeHTML(outlet.name || 'Outlet belum tercatat') + '<br>' + escapeHTML(outlet.address || '') + '</div>' +

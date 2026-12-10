@@ -1112,9 +1112,14 @@
       if (!product) return product;
       const normalized = { ...product };
       const cat = String(normalized.cat || '').trim();
-      // Jangan timpa kategori yang sudah valid di database. Versi sebelumnya
-      // selalu mengubah produk Frappe/Toast menjadi slug semu "frappe"/"toast"
-      // setiap kali katalog dimuat, sehingga hasil edit terlihat tidak tersimpan.
+      // Pilihan "Tanpa kategori" adalah pilihan eksplisit admin. Pertahankan
+      // nilai kosong saat katalog dimuat ulang; jangan otomatis menebak kategori
+      // dari nama produk karena itu membuat produk kembali masuk ke kategori lama.
+      if (!cat) {
+        normalized.cat = '';
+        return normalized;
+      }
+      // Jangan timpa kategori yang sudah valid di database.
       const existingCategory = (categories || []).find(item => String(item.id) === cat);
       if (existingCategory) {
         normalized.cat = String(existingCategory.id);

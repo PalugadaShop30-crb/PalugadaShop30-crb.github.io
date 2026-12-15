@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261216-0010';
+      var BUILD = '20261216-0035';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -590,6 +590,43 @@
       }
       .hero.has-custom-bg .hero-container > div {
         max-width:100%;
+      }
+    }
+
+  
+    /* Banner: jaga rasio asli gambar, jangan stretch atau crop. */
+    .hero.has-custom-bg {
+      background-size:100% auto !important;
+      background-position:center top !important;
+      background-repeat:no-repeat !important;
+      background-color:#2b1002 !important;
+      min-height:0 !important;
+    }
+    @media screen and (max-width:767px) {
+      .hero.has-custom-bg {
+        width:100% !important;
+        height:auto !important;
+        min-height:0 !important;
+        padding:18px 14px !important;
+        background-size:100% auto !important;
+        background-position:center top !important;
+      }
+      .hero.has-custom-bg .hero-container {
+        width:100%;
+        min-height:0;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap:12px;
+      }
+      .hero.has-custom-bg .hero-title {
+        font-size:clamp(21px,5.8vw,30px) !important;
+        line-height:1.15 !important;
+      }
+      .hero.has-custom-bg .hero-sub { font-size:12px !important; }
+      .hero.has-custom-bg .hero-container > div:last-child {
+        max-width:min(46%,280px) !important;
+        padding:10px !important;
+        font-size:11px !important;
       }
     }
 

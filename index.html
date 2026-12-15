@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261205-1648';
+      var BUILD = '20261215-1305';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -43,6 +43,19 @@
     .topbar { background: #2b1002; color: #fde68a; font-size: 11px; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; }
     .badge-promo { background: #dc2626; color: #fff; font-size: 9px; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-right: 4px;}
     
+    /* Promo resmi yang diimpor dari direktori publik Kopi Kenangan */
+    .source-promos { padding: 8px 0 2px; background: #fff; }
+    .source-promos .container { min-height: 0; padding: 18px 16px; }
+    .source-promos-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .source-promos-heading h2 { font-size:17px; font-weight:800; color:#292524; }
+    .source-promos-heading span { font-size:10px; color:#78716c; }
+    .source-promos-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:10px; }
+    .source-promo-card { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 14px; border:1px solid #f1d8bd; border-radius:14px; background:linear-gradient(135deg,#fffaf2,#fff); color:#292524; text-decoration:none; }
+    .source-promo-card strong { display:block; font-size:12px; line-height:1.45; }
+    .source-promo-card small { display:block; margin-top:5px; color:#9a3412; font-size:10px; }
+    .source-promo-card i { flex:0 0 auto; color:#b45309; }
+    @media(max-width:480px) { .source-promos-heading { align-items:flex-start; flex-direction:column; gap:3px; } .source-promos-grid { grid-template-columns:1fr; } }
+
     /* Header */
     header { background: #ffffff; border-bottom: 1px solid #e7e5e4; position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 10px rgba(0,0,0,0.03);}
     .nav-container { max-width: 1100px; margin: auto; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
@@ -513,6 +526,8 @@
       </button>
     </div>
   </section>
+
+  <section class="source-promos" id="sourcePromoSection" hidden aria-label="Promo Kopi Kenangan"></section>
 
   <div class="outlet-picker-backdrop" id="outletPickerModal" hidden onclick="if(event.target===this)closeOutletPicker()">
     <section class="outlet-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="outletPickerTitle">
@@ -997,7 +1012,8 @@
       guaranteeTitle: "Garansi Pelayanan:",
       guaranteeList: "✅ Proses Otomatis & Cepat\n✅ Harga Termurah se-Indonesia\n✅ Mendukung Pembayaran QRIS",
       waBtn: "Kirim Bukti Bayar ke WA",
-      outlets: []
+      outlets: [],
+      sourcePromos: []
     };
 
     // Batch awal outlet Kopi Kenangan dengan alamat lengkap yang tercantum di halaman resmi.
@@ -1183,6 +1199,25 @@
         `).join('');
     }
 
+    function renderSourcePromos() {
+      const section = document.getElementById('sourcePromoSection');
+      if (!section) return;
+      const promos = Array.isArray(uiSettings.sourcePromos) ? uiSettings.sourcePromos : [];
+      const cards = promos.map(p => {
+        const url = String(p.url || '');
+        if (!/^https:\/\/kenanganglobal\.com\//i.test(url)) return '';
+        return '<a class="source-promo-card" href="' + escapeHTML(url) + '" target="_blank" rel="noopener noreferrer">' +
+          '<span><strong>' + escapeHTML(p.title || 'Promo Kopi Kenangan') + '</strong><small>' +
+          escapeHTML(p.date || 'Lihat detail promo') + '</small></span>' +
+          '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>';
+      }).filter(Boolean);
+      section.hidden = cards.length === 0;
+      if (!cards.length) { section.innerHTML = ''; return; }
+      section.innerHTML = '<div class="container"><div class="source-promos-heading"><h2>Promo Kopi Kenangan</h2>' +
+        '<span>Informasi dari kanal publik resmi</span></div><div class="source-promos-grid">' +
+        cards.join('') + '</div></div>';
+    }
+
     function applyUI() {
       // Guard every optional page element so a missing UI node cannot interrupt
       // loading shared settings or prevent the outlet list from rendering.
@@ -1212,6 +1247,7 @@
       setText('uiWaBtn', uiSettings.waBtn);
       document.title = (uiSettings.headerName || 'Palugada Shop30') + ' - Online Shop';
       renderOutlets();
+      renderSourcePromos();
     }
 
     function generateProductCard(item) {

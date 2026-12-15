@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261215-2328';
+      var BUILD = '20261215-2350';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -540,6 +540,32 @@
       .card-title { font-size:12px !important; }
       .card-price { font-size:13px !important; }
       .kk-mobile-nav button span { font-size:9px; }
+    }
+
+  
+    /* Perbaikan lanjutan berdasarkan tangkapan layar HP. */
+    @media screen and (max-width: 1100px) {
+      html, body { width:100% !important; max-width:100% !important; min-width:0 !important; overflow-x:hidden !important; }
+      header .nav-container { width:100% !important; max-width:100% !important; min-width:0 !important; padding:10px 14px !important; }
+      header .nav-container > div:last-child { display:none !important; }
+      .logo-box { min-width:0 !important; }
+      .hero, .outlets-section, .source-promos, main, footer { max-width:100% !important; }
+      .kk-mobile-nav { display:grid !important; z-index:45 !important; }
+      body { padding-bottom:calc(78px + env(safe-area-inset-bottom)) !important; }
+      .grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+    }
+    /* Saat pemilih varian/keranjang terbuka, navigasi bawah tidak boleh menutupi tombol aksi. */
+    body:has(.modal-overlay.open) .kk-mobile-nav { display:none !important; }
+    body:has(.modal-overlay.open) .cs-fab,
+    body:has(.modal-overlay.open) .cs-panel { display:none !important; }
+    .modal-overlay { z-index:1300 !important; }
+    .modal-card { overscroll-behavior:contain; }
+    @media screen and (max-width: 767px) {
+      .modal-card { width:100% !important; max-width:100% !important; max-height:calc(100dvh - env(safe-area-inset-top)) !important; padding:18px 14px calc(22px + env(safe-area-inset-bottom)) !important; }
+      #modalVariant .btn-buy { position:sticky; bottom:0; z-index:2; min-height:52px; margin-top:16px; box-shadow:0 -8px 18px rgba(255,255,255,.95); }
+      .variant-header { align-items:flex-start; }
+      .variant-header > div { min-width:0; }
+      .variant-header h4 { overflow-wrap:anywhere; }
     }
 
   </style>

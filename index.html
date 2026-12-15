@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261215-1405';
+      var BUILD = '20261215-2328';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -498,7 +498,51 @@
       .kk-mobile-nav button { font-size:9px; }
       .kk-mobile-nav button i { font-size:18px; }
     }
-\n  </style>
+\n  
+    /* Mobile refinement v20261215-2328: hapus aksi header duplikat dan rapikan skala layar kecil. */
+    @media (max-width: 767px) {
+      *, *::before, *::after { box-sizing: border-box; }
+      html { width:100%; min-width:0; overflow-x:clip; -webkit-text-size-adjust:100%; }
+      body { width:100%; min-width:0; max-width:100%; margin:0; overflow-x:clip; }
+      header { position:sticky; top:0; }
+      header .nav-container { display:flex; align-items:center; justify-content:flex-start; width:100%; padding:9px 13px; }
+      header .nav-container > div:last-child,
+      header .nav-container .btn-cart,
+      header .nav-container .btn-admin { display:none !important; }
+      .logo-box { width:100%; min-width:0; }
+      .logo-box > div:last-child { min-width:0; }
+      .logo-box h1 { max-width:100%; font-size:16px !important; line-height:1.2 !important; }
+      .logo-box p { margin-top:2px; }
+      .hero { width:100%; padding:24px 16px; }
+      .hero-container { width:100%; max-width:100%; gap:12px; }
+      .hero-container > div { min-width:0; max-width:100%; }
+      .hero-container > div:last-child { width:100%; padding:12px !important; }
+      .container, .outlets-section .container { width:100%; max-width:100%; min-width:0; padding-left:12px; padding-right:12px; }
+      .cat-bar { width:100%; min-width:0; }
+      .grid { width:100%; min-width:0; grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+      .card { width:100%; min-width:0; overflow:hidden; }
+      .card-title, .card-desc { overflow-wrap:anywhere; }
+      .outlet-current-card { width:100%; min-width:0; }
+      .outlet-current-copy { min-width:0; }
+      .outlet-change-button { white-space:nowrap; }
+      .kk-mobile-nav { width:100%; grid-template-columns:repeat(5,minmax(0,1fr)); }
+      .kk-mobile-nav button { min-width:0; }
+      .modal-overlay { padding:0; }
+      .modal-card { width:100%; max-width:100%; max-height:calc(100dvh - env(safe-area-inset-top) - 8px); border-radius:20px 20px 0 0; padding:18px 14px calc(18px + env(safe-area-inset-bottom)); }
+      input, select, textarea, button { max-width:100%; }
+      img, video, iframe { max-width:100%; }
+      table { max-width:100%; }
+    }
+    @media (max-width: 380px) {
+      .hero-title { font-size:24px !important; }
+      .grid { gap:8px !important; }
+      .card { padding:6px !important; }
+      .card-title { font-size:12px !important; }
+      .card-price { font-size:13px !important; }
+      .kk-mobile-nav button span { font-size:9px; }
+    }
+
+  </style>
 </head>
 <body>
 

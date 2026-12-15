@@ -56,12 +56,6 @@
     .source-promo-card i { flex:0 0 auto; color:#b45309; }
     @media(max-width:480px) { .source-promos-heading { align-items:flex-start; flex-direction:column; gap:3px; } .source-promos-grid { grid-template-columns:1fr; } }
 
-    .outlet-status { display:inline-flex; align-items:center; gap:5px; margin-left:7px; padding:4px 9px; border-radius:999px; font-size:10px; font-weight:800; vertical-align:middle; white-space:nowrap; }
-    .outlet-status-open { color:#047857; background:#d1fae5; }
-    .outlet-status-closed { color:#b91c1c; background:#fee2e2; }
-    .outlet-status-loading { color:#78716c; background:#f5f5f4; }
-    .outlet-status-unknown { color:#92400e; background:#fef3c7; }
-
     /* Header */
     header { background: #ffffff; border-bottom: 1px solid #e7e5e4; position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 10px rgba(0,0,0,0.03);}
     .nav-container { max-width: 1100px; margin: auto; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
@@ -2880,79 +2874,6 @@
       if (input) input.focus();
     }
 
-    const LIVE_OUTLET_API = 'https://kopi-kenangan-outlets.vercel.app/api/stores_realtime?codes=';
-    const liveOutletStatusCache = new Map();
-    const liveOutletStatusPending = new Set();
-    let liveOutletObserver = null;
-
-    function setOutletLiveBadge(code, state, label) {
-      const safeCode = String(code || '');
-      document.querySelectorAll('[data-live-outlet-code]').forEach(node => {
-        if (node.getAttribute('data-live-outlet-code') !== safeCode) return;
-        node.className = 'outlet-status ' + (state === 'open' ? 'outlet-status-open' : state === 'closed' ? 'outlet-status-closed' : state === 'loading' ? 'outlet-status-loading' : 'outlet-status-unknown');
-        node.textContent = label;
-      });
-    }
-
-    async function checkOutletLiveStatus(code) {
-      code = String(code || '').trim();
-      if (!code || liveOutletStatusPending.has(code) || liveOutletStatusCache.has(code)) return;
-      liveOutletStatusPending.add(code);
-      setOutletLiveBadge(code, 'loading', 'Memeriksa live…');
-      try {
-        const response = await fetch(LIVE_OUTLET_API + encodeURIComponent(code), {
-          method: 'GET', cache: 'no-store', headers: { 'Accept': 'application/json' }
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const payload = await response.json();
-        const store = Array.isArray(payload.stores) ? payload.stores.find(item => String(item.code) === code) : null;
-        if (!store || typeof store.is_open !== 'boolean') throw new Error('Status outlet tidak tersedia');
-        const source = String(store._source || 'cached');
-        if (source === 'cached') {
-          liveOutletStatusCache.set(code, { state: 'unknown', label: 'Status belum live' });
-          setOutletLiveBadge(code, 'unknown', 'Status belum live');
-        } else {
-          const state = store.is_open ? 'open' : 'closed';
-          const label = store.is_open ? 'BUKA · LIVE' : 'TUTUP · LIVE';
-          liveOutletStatusCache.set(code, { state, label, source });
-          setOutletLiveBadge(code, state, label);
-        }
-      } catch (error) {
-        liveOutletStatusCache.set(code, { state: 'unknown', label: 'Live tidak tersedia' });
-        setOutletLiveBadge(code, 'unknown', 'Live tidak tersedia');
-        console.warn('Pemeriksaan status outlet gagal:', code, error);
-      } finally {
-        liveOutletStatusPending.delete(code);
-      }
-    }
-
-    function observeLiveOutletCards() {
-      const nodes = document.querySelectorAll('[data-live-outlet-code]');
-      if (!nodes.length) return;
-      if (liveOutletObserver) liveOutletObserver.disconnect();
-      if (!('IntersectionObserver' in window)) {
-        nodes.forEach(node => checkOutletLiveStatus(node.getAttribute('data-live-outlet-code')));
-        return;
-      }
-      liveOutletObserver = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
-          const node = entry.target;
-          liveOutletObserver.unobserve(node);
-          const code = node.getAttribute('data-live-outlet-code');
-          const cached = liveOutletStatusCache.get(code);
-          if (cached) setOutletLiveBadge(code, cached.state, cached.label);
-          else checkOutletLiveStatus(code);
-        });
-      }, { root: null, rootMargin: '180px 0px', threshold: 0.01 });
-      nodes.forEach(node => {
-        const code = node.getAttribute('data-live-outlet-code');
-        const cached = liveOutletStatusCache.get(code);
-        if (cached) setOutletLiveBadge(code, cached.state, cached.label);
-        else liveOutletObserver.observe(node);
-      });
-    }
-
     function renderOutlets() {
       const list = document.getElementById('outletsList');
       if (!list) return;
@@ -2974,15 +2895,10 @@
       if (searchCount) searchCount.textContent = query ? `${matched.length} dari ${outlets.length} outlet cocok` : `${outlets.length} outlet tersedia`;
       list.innerHTML = matched.length ? matched.map(({ outlet, index }) => {
         const isSelected = selectedOutlet && selectedOutlet.name === outlet.name && selectedOutlet.address === outlet.address;
-        const outletCode = String(outlet.code || '');
-        const cachedLiveStatus = liveOutletStatusCache.get(outletCode);
-        const statusLabel = cachedLiveStatus
-          ? '<span data-live-outlet-code="' + escapeOutletText(outletCode) + '" class="outlet-status ' + (cachedLiveStatus.state === 'open' ? 'outlet-status-open' : cachedLiveStatus.state === 'closed' ? 'outlet-status-closed' : 'outlet-status-unknown') + '">' + escapeOutletText(cachedLiveStatus.label) + '</span>'
-          : outletCode ? '<span data-live-outlet-code="' + escapeOutletText(outletCode) + '" class="outlet-status outlet-status-loading">Memeriksa live…</span>'
-          : '<span class="outlet-status outlet-status-unknown">Kode outlet tidak tersedia</span>';
+        const status = String(outlet.status || outlet.operational_status || '').trim().toLocaleLowerCase('id-ID');
+        const statusLabel = /^(buka|open|opened|operasional)$/.test(status) ? '<span class="outlet-status outlet-status-open">Buka</span>' : /^(tutup|closed|close|nonaktif)$/.test(status) ? '<span class="outlet-status outlet-status-closed">Tutup</span>' : '';
         return `<button type="button" class="outlet-card${isSelected ? ' selected' : ''}" onclick="selectOutlet(${index})" aria-pressed="${Boolean(isSelected)}"><h3><i class="fa-solid fa-store" style="color:#d97706;margin-right:6px;"></i>${escapeOutletText(outlet.name)} ${statusLabel}</h3><div class="outlet-address"><i class="fa-solid fa-location-dot"></i><span>${escapeOutletText(outlet.address)}</span></div>${outlet.note ? `<div class="outlet-note"><i class="fa-solid fa-circle-info"></i> ${escapeOutletText(outlet.note)}</div>` : ''}<div style="margin-top:12px;font-size:11px;color:#78716c;font-weight:700;"><i class="fa-solid fa-bag-shopping"></i> Pengambilan pesanan / Take Away</div>${isSelected ? '<span class="outlet-selected-label"><i class="fa-solid fa-check"></i> Gerai dipilih</span>' : ''}</button>`;
       }).join('') : outlets.length ? '<div class="outlet-empty outlet-search-empty"><i class="fa-solid fa-magnifying-glass"></i><p style="margin:8px 0 0;font-weight:700;">Outlet tidak ditemukan.</p><p style="margin:4px 0 0;">Coba nama outlet, alamat, atau kota lain.</p></div>' : '<div class="outlet-empty"><i class="fa-solid fa-store"></i><p style="margin:8px 0 0;font-weight:700;">Informasi gerai segera hadir.</p><p style="margin:4px 0 0;">Gerai akan ditampilkan setelah ditambahkan melalui panel admin.</p></div>';
-      observeLiveOutletCards();
     }
     function clearAdminOutletSearch() {
       const input = document.getElementById('adminOutletSearch');

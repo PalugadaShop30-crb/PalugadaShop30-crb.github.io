@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261215-1320';
+      var BUILD = '20261215-1340';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -446,7 +446,22 @@
     body:has(.modal-overlay.open) .cs-fab,
     body:has(.modal-overlay.open) .cs-panel { display:none !important; }
 
-  </style>
+
+    /* Navigasi bawah mobile: pembeli tetap guest, akses akun diganti Admin. */
+    .kk-mobile-nav{display:none}
+    @media(max-width:767px){
+      body{padding-bottom:82px;background:#faf8ef}
+      header{background:#faf8ef;border-bottom:1px solid #e8e2d2}
+      .kk-mobile-nav{position:fixed;z-index:1200;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:rgba(250,248,239,.97);border-top:1px solid #e7e1d3;box-shadow:0 -5px 22px rgba(31,54,42,.07);backdrop-filter:blur(12px)}
+      .kk-mobile-nav button{border:0;background:transparent;color:#8b948d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:3px 1px;font:600 10px/1.2 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+      .kk-mobile-nav button i{font-size:21px}
+      .kk-mobile-nav button.admin{color:#145b43}
+      .kk-mobile-nav button:active{transform:scale(.96)}
+      .kk-mobile-nav span{white-space:nowrap}
+      .cs-fab{bottom:92px!important}
+    }
+    @media(min-width:768px){.kk-mobile-nav{display:none!important}}
+\n  </style>
 </head>
 <body>
 
@@ -3199,5 +3214,13 @@
       });
     });
   </script>
-</body>
+
+  <nav class="kk-mobile-nav" aria-label="Navigasi utama">
+    <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
+    <button type="button" onclick="document.getElementById('productGridContainer').scrollIntoView({behavior:'smooth',block:'start'})"><i class="fa-solid fa-mug-hot"></i><span>Menu</span></button>
+    <button type="button" onclick="openCartModal()"><i class="fa-solid fa-bag-shopping"></i><span>Keranjang</span></button>
+    <button type="button" onclick="openBuyerOrders()"><i class="fa-solid fa-clipboard-list"></i><span>Pesanan</span></button>
+    <button type="button" class="admin" onclick="openAdmin()"><i class="fa-solid fa-user-shield"></i><span>Admin</span></button>
+  </nav>
+\n</body>
 </html>

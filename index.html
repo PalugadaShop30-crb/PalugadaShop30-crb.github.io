@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261215-1305';
+      var BUILD = '20261215-1320';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -490,7 +490,7 @@
           <i class="fa-solid fa-cart-shopping"></i> <span class="hidden sm:inline">Keranjang</span>
           <div class="cart-badge" id="cartBadge">0</div>
         </button>
-        <button onclick="openAdmin()" class="btn-admin" title="Admin Panel"><i class="fa-solid fa-gear"></i></button>
+        <button onclick="openAdmin()" class="btn-admin" title="Admin Panel" aria-label="Buka Admin Panel"><i class="fa-solid fa-user-shield"></i><span class="admin-button-label"> Admin</span></button>
       </div>
     </div>
   </header>

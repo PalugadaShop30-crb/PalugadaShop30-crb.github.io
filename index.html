@@ -1441,13 +1441,8 @@
 
 
     function toggleStorefrontMode() {
-      const enabled = !document.body.classList.contains('tomoro-mode');
-      document.body.classList.toggle('tomoro-mode', enabled);
-      const title = document.getElementById('storefrontSwitchTitle');
-      const sub = document.getElementById('storefrontSwitchSub');
-      if (title) title.textContent = enabled ? 'Kembali ke Tampilan Kopi Kenangan' : 'Coba Tampilan TOMORO Style';
-      if (sub) sub.textContent = enabled ? 'Kembali ke tampilan awal Palugada Shop' : 'Beralih ke pengalaman belanja bergaya aplikasi';
-      window.scrollTo({top:0,behavior:'smooth'});
+      // TOMORO adalah toko mandiri; jangan mengubah tema/katalog Kopi Kenangan di halaman ini.
+      window.location.href = '/tomoro.html';
     }
 
     function renderSourcePromos() {

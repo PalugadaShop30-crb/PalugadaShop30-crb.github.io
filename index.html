@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261216-0300';
+      var BUILD = '20261216-0430';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -675,6 +675,10 @@
       body.tomoro-mode .card{padding:8px}
     }
 
+  
+    .storefront-tomoro-logo{background:#fff!important;border:1px solid #f1e4da;overflow:hidden;padding:4px}
+    .storefront-tomoro-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:10px}
+
   </style>
 </head>
 <body>
@@ -757,10 +761,10 @@
   </section>
 
   <section class="source-promos" id="sourcePromoSection" hidden aria-label="Promo Kopi Kenangan"></section>
-  <section id="storefrontSwitch" class="storefront-switch-wrap" aria-label="Pilihan tampilan toko">
+  <section id="storefrontSwitch" class="storefront-switch-wrap" aria-label="Toko kedua Jasdor TOMORO">
     <button type="button" class="storefront-switch" onclick="toggleStorefrontMode()">
-      <span class="storefront-switch-mark"><i class="fa-solid fa-layer-group"></i></span>
-      <span class="storefront-switch-copy"><strong id="storefrontSwitchTitle">Coba Tampilan TOMORO Style</strong><small id="storefrontSwitchSub">Beralih ke pengalaman belanja bergaya aplikasi</small></span>
+      <span class="storefront-switch-mark storefront-tomoro-logo"><img src="https://www.forde.co.id/logo-client/tomoro-1-1024x1024-1.png" alt="Logo TOMORO Coffee" loading="lazy"></span>
+      <span class="storefront-switch-copy"><strong id="storefrontSwitchTitle">Jasdor TOMORO</strong><small id="storefrontSwitchSub">Kunjungi toko kedua dengan pilihan menu TOMORO Coffee</small></span>
       <i class="fa-solid fa-arrow-right storefront-switch-arrow"></i>
     </button>
   </section>

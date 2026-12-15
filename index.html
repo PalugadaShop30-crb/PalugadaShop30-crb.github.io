@@ -676,7 +676,7 @@
     }
 
   
-    .storefront-tomoro-logo{background:#fff!important;border:1px solid #f1e4da;overflow:hidden;padding:4px}
+    .partner-shops{background:#faf8f2;padding:20px 0 30px}.partner-shops-heading{max-width:1180px;margin:0 auto;padding:0 24px 8px}.partner-shops-heading h2{font-size:clamp(22px,3vw,30px);margin:0;color:#29231f;font-weight:800}.partner-shops .storefront-switch-wrap{display:grid;grid-template-columns:1fr;gap:12px;padding-top:10px}.partner-shops .storefront-switch{min-height:112px;text-decoration:none}.storefront-kenangan-logo{background:#fff!important;border:1px solid #f0e1d8;overflow:hidden;padding:5px}.storefront-kenangan-logo img{width:100%;height:100%;object-fit:contain;display:block}@media(min-width:760px){.partner-shops .storefront-switch-wrap{grid-template-columns:1fr 1fr}}@media(max-width:767px){.partner-shops-heading{padding-left:16px;padding-right:16px}.partner-shops .storefront-switch-wrap{padding:8px 14px 16px}.partner-shops .storefront-switch{min-height:90px}}\n    .storefront-tomoro-logo{background:#fff!important;border:1px solid #f1e4da;overflow:hidden;padding:4px}
     .storefront-tomoro-logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:10px}
 
   </style>
@@ -760,14 +760,7 @@
     </div>
   </section>
 
-  <section class="source-promos" id="sourcePromoSection" hidden aria-label="Promo Kopi Kenangan"></section>
-  <section id="storefrontSwitch" class="storefront-switch-wrap" aria-label="Toko kedua Jasdor TOMORO">
-    <button type="button" class="storefront-switch" onclick="toggleStorefrontMode()">
-      <span class="storefront-switch-mark storefront-tomoro-logo"><img src="https://www.forde.co.id/logo-client/tomoro-1-1024x1024-1.png" alt="Logo TOMORO Coffee" loading="lazy"></span>
-      <span class="storefront-switch-copy"><strong id="storefrontSwitchTitle">Jasdor TOMORO</strong><small id="storefrontSwitchSub">Kunjungi toko kedua dengan pilihan menu TOMORO Coffee</small></span>
-      <i class="fa-solid fa-arrow-right storefront-switch-arrow"></i>
-    </button>
-  </section>
+  <section class="partner-shops" id="partnerShops" aria-label="Pilih toko Jasdor"><div class="partner-shops-heading"><h2>Jasdor Perkopian</h2></div><div class="storefront-switch-wrap"><a class="storefront-switch" href="/tomoro.html" aria-label="Masuk ke Jasdor TOMORO"><span class="storefront-switch-mark storefront-tomoro-logo"><img src="https://www.forde.co.id/logo-client/tomoro-1-1024x1024-1.png" alt="Logo TOMORO Coffee" loading="lazy"></span><span class="storefront-switch-copy"><strong>Jasdor TOMORO</strong><small>Masuk ke toko TOMORO Coffee</small></span><i class="fa-solid fa-arrow-right storefront-switch-arrow"></i></a><a class="storefront-switch" href="/" aria-label="Masuk ke Jasdor Kopi Kenangan"><span class="storefront-switch-mark storefront-kenangan-logo"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Kopi_Kenangan.svg" alt="Logo Kopi Kenangan" loading="lazy"></span><span class="storefront-switch-copy"><strong>Jasdor Kopi Kenangan</strong><small>Masuk ke toko Kopi Kenangan</small></span><i class="fa-solid fa-arrow-right storefront-switch-arrow"></i></a></div></section>
 
   <div class="outlet-picker-backdrop" id="outletPickerModal" hidden onclick="if(event.target===this)closeOutletPicker()">
     <section class="outlet-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="outletPickerTitle">

@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261215-1340';
+      var BUILD = '20261215-1405';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -461,6 +461,43 @@
       .cs-fab{bottom:92px!important}
     }
     @media(min-width:768px){.kk-mobile-nav{display:none!important}}
+\n
+    /* Perapihan khusus HP: semua konten mengikuti lebar layar, tanpa perlu zoom-out. */
+    @media screen and (max-width: 767px) {
+      html, body { width:100%; max-width:100%; overflow-x:hidden; }
+      body { padding-bottom:calc(76px + env(safe-area-inset-bottom)); font-size:14px; }
+      header .nav-container { width:100%; max-width:100%; min-width:0; padding:12px 16px; }
+      header .nav-container > div:last-child { display:none !important; }
+      .logo-box { min-width:0; gap:10px; }
+      .logo-box h1 { font-size:17px !important; line-height:1.2; overflow-wrap:anywhere; }
+      .logo-box p { font-size:10px !important; letter-spacing:1.5px; }
+      .logo-icon { flex:0 0 42px; width:42px; height:42px; }
+      .topbar { gap:8px; font-size:10px; padding:7px 12px; }
+      .hero { padding:28px 18px; }
+      .hero-container { width:100%; min-width:0; display:block; }
+      .hero-title { font-size:clamp(25px,7vw,34px); line-height:1.14; overflow-wrap:anywhere; }
+      .hero-sub { font-size:13px; }
+      .container { width:100%; max-width:100%; min-width:0; padding:18px 14px; }
+      .cat-bar { max-width:100%; gap:7px; margin-bottom:15px; }
+      .cat-btn { flex:0 0 auto; padding:8px 12px; font-size:11px; }
+      .grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px; width:100%; }
+      .card { min-width:0; padding:8px; border-radius:13px; }
+      .card-img-wrap { border-radius:10px; margin-bottom:8px; }
+      .outlet-current-card { min-width:0; padding:12px; gap:9px; }
+      .outlet-current-copy strong { font-size:14px; }
+      .outlet-change-button { padding:8px; font-size:11px; }
+      .kk-mobile-nav { min-height:66px; padding:7px 4px calc(7px + env(safe-area-inset-bottom)); }
+      .kk-mobile-nav button { font-size:10px; }
+      .kk-mobile-nav button i { font-size:20px; }
+      .modal-card { width:calc(100% - 20px); max-width:480px; max-height:calc(100dvh - 24px); overflow-y:auto; }
+      img, video, iframe { max-width:100%; }
+    }
+    @media screen and (max-width:360px) {
+      .grid { gap:8px; }
+      .card { padding:6px; }
+      .kk-mobile-nav button { font-size:9px; }
+      .kk-mobile-nav button i { font-size:18px; }
+    }
 \n  </style>
 </head>
 <body>

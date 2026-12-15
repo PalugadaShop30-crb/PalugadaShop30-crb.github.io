@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261216-0115';
+      var BUILD = '20261216-0205';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -594,37 +594,34 @@
     }
 
   
-    /* Banner: ukuran area mengikuti rasio asli file gambar; posisi seimbang atas-bawah. */
+    /* Banner presisi: tinggi mengikuti rasio gambar, tanpa ruang cokelat di luar gambar. */
     .hero.has-custom-bg {
-      background-size:100% auto !important;
+      box-sizing:border-box !important;
+      padding:0 !important;
+      background-size:100% 100% !important;
       background-position:center center !important;
       background-repeat:no-repeat !important;
-      background-color:#2b1002 !important;
-      box-sizing:border-box;
+      overflow:hidden;
+    }
+    .hero.has-custom-bg .hero-container {
+      position:absolute !important;
+      inset:0 !important;
+      width:100% !important;
+      max-width:1100px !important;
+      height:100% !important;
+      min-height:0 !important;
+      margin:0 auto !important;
+      padding:clamp(12px,3vw,28px) 16px !important;
+      box-sizing:border-box !important;
+      align-items:center !important;
+      justify-content:space-between !important;
+      gap:12px !important;
     }
     @media screen and (max-width:767px) {
-      .hero.has-custom-bg {
-        width:100% !important;
-        padding:26px 14px !important;
-        background-size:100% auto !important;
-        background-position:center center !important;
-      }
-      .hero.has-custom-bg .hero-container {
-        width:100%;
-        align-items:flex-start;
-        justify-content:space-between;
-        gap:14px;
-      }
-      .hero.has-custom-bg .hero-title {
-        font-size:clamp(21px,5.8vw,30px) !important;
-        line-height:1.15 !important;
-      }
+      .hero.has-custom-bg .hero-container { padding:18px 14px !important; gap:10px !important; }
+      .hero.has-custom-bg .hero-title { font-size:clamp(20px,5.5vw,28px) !important; line-height:1.15 !important; }
       .hero.has-custom-bg .hero-sub { font-size:12px !important; }
-      .hero.has-custom-bg .hero-container > div:last-child {
-        max-width:min(46%,280px) !important;
-        padding:10px !important;
-        font-size:11px !important;
-      }
+      .hero.has-custom-bg .hero-container > div:last-child { max-width:min(46%,280px) !important; padding:9px !important; font-size:10px !important; }
     }
 
   </style>
@@ -1420,7 +1417,11 @@
             if (!heroBannerProbe.naturalWidth || !heroBannerProbe.naturalHeight) return;
             const fitHeight = () => {
               const width = heroSection.clientWidth;
-              if (width) heroSection.style.minHeight = Math.ceil(width * heroBannerProbe.naturalHeight / heroBannerProbe.naturalWidth) + 'px';
+              if (width) {
+                const exactHeight = Math.ceil(width * heroBannerProbe.naturalHeight / heroBannerProbe.naturalWidth);
+                heroSection.style.height = exactHeight + 'px';
+                heroSection.style.minHeight = '0';
+              }
             };
             fitHeight();
             if (window.ResizeObserver && !heroSection._bannerFitObserver) {

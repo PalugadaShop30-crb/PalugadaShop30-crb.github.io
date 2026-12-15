@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261216-0205';
+      var BUILD = '20261216-0300';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -624,6 +624,57 @@
       .hero.has-custom-bg .hero-container > div:last-child { max-width:min(46%,280px) !important; padding:9px !important; font-size:10px !important; }
     }
 
+  
+    /* Switch dua pengalaman storefront; data dan fungsi toko tetap satu sumber. */
+    .storefront-switch-wrap{max-width:1180px;margin:0 auto;padding:10px 24px 20px}
+    .storefront-switch{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:16px 18px;border:1px solid #ead8c3;border-radius:18px;background:linear-gradient(110deg,#fffaf2,#fff);color:#2b2118;cursor:pointer;box-shadow:0 5px 18px rgba(74,43,17,.06)}
+    .storefront-switch-mark{width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:grid;place-items:center;background:#f3e3ce;color:#a65316;font-size:20px}
+    .storefront-switch-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+    .storefront-switch-copy strong{font-size:15px;font-weight:800}
+    .storefront-switch-copy small{font-size:12px;color:#78716c;line-height:1.4}
+    .storefront-switch-arrow{font-size:18px;color:#a65316}
+    body.tomoro-mode{background:#f6f7f8;color:#17191c}
+    body.tomoro-mode .topbar{display:none!important}
+    body.tomoro-mode header{background:#fff;border-bottom:1px solid #eceef0;box-shadow:0 2px 12px rgba(20,25,30,.04)}
+    body.tomoro-mode .logo-icon{background:#f47b20!important;border-radius:14px}
+    body.tomoro-mode .logo-icon i{color:#fff}
+    body.tomoro-mode #uiHeaderName{color:#17191c!important}
+    body.tomoro-mode #uiHeaderSub{color:#f0781d!important}
+    body.tomoro-mode .hero{background:linear-gradient(125deg,#f47b20,#ffb15c)!important;color:white;border-radius:0 0 26px 26px;min-height:190px;padding:28px 20px}
+    body.tomoro-mode .hero.has-custom-bg{background-image:linear-gradient(125deg,rgba(235,105,20,.94),rgba(255,169,76,.9))!important}
+    body.tomoro-mode .hero-title,body.tomoro-mode .hero-sub{color:#fff!important}
+    body.tomoro-mode .hero-container>div:last-child{background:rgba(255,255,255,.17)!important;border:1px solid rgba(255,255,255,.28)!important}
+    body.tomoro-mode .outlets-section{background:#f6f7f8}
+    body.tomoro-mode .outlet-current-card{border:1px solid #e8eaed;border-radius:18px;background:#fff;box-shadow:0 5px 18px rgba(20,25,30,.05)}
+    body.tomoro-mode .outlet-current-icon{background:#fff0e4;color:#ef741b}
+    body.tomoro-mode .container{max-width:1180px}
+    body.tomoro-mode .cat-bar{gap:9px}
+    body.tomoro-mode .cat-btn{border:1px solid #e7e9ec;background:#fff;color:#52565c;border-radius:999px}
+    body.tomoro-mode .cat-btn.active{background:#f0781d;color:#fff;border-color:#f0781d}
+    body.tomoro-mode .card{border:1px solid #eceef0;border-radius:18px;background:#fff;box-shadow:0 5px 18px rgba(20,25,30,.045)}
+    body.tomoro-mode .card-title{color:#202328}
+    body.tomoro-mode .card-price{color:#ed741a}
+    body.tomoro-mode .btn-add,body.tomoro-mode .btn-buy{background:#f0781d!important;color:#fff!important;border-radius:12px}
+    body.tomoro-mode .category-header{color:#202328}
+    body.tomoro-mode .source-promos{background:#fff}
+    body.tomoro-mode .source-promo-card{border-color:#eceef0;border-radius:16px}
+    body.tomoro-mode .storefront-switch{border-color:#f3c49f;background:linear-gradient(110deg,#fff4e9,#fff);box-shadow:0 7px 20px rgba(219,105,24,.09)}
+    body.tomoro-mode .storefront-switch-mark{background:#f0781d;color:#fff}
+    body.tomoro-mode .storefront-switch-arrow{color:#ef741b;transform:rotate(180deg)}
+    body.tomoro-mode .kk-mobile-nav{background:rgba(255,255,255,.97);border-color:#eceef0;box-shadow:0 -5px 24px rgba(20,25,30,.08)}
+    body.tomoro-mode .kk-mobile-nav button.admin{color:#ed741a}
+    body.tomoro-mode .modal-card{border-radius:22px;background:#fff}
+    body.tomoro-mode .modal-title{color:#202328}
+    @media(max-width:767px){
+      .storefront-switch-wrap{padding:8px 14px 16px}
+      .storefront-switch{padding:13px;border-radius:15px;gap:11px}
+      .storefront-switch-mark{width:40px;height:40px;flex-basis:40px}
+      .storefront-switch-copy strong{font-size:13px}
+      .storefront-switch-copy small{font-size:10px}
+      body.tomoro-mode .hero{min-height:175px;padding:24px 16px}
+      body.tomoro-mode .card{padding:8px}
+    }
+
   </style>
 </head>
 <body>
@@ -706,6 +757,13 @@
   </section>
 
   <section class="source-promos" id="sourcePromoSection" hidden aria-label="Promo Kopi Kenangan"></section>
+  <section id="storefrontSwitch" class="storefront-switch-wrap" aria-label="Pilihan tampilan toko">
+    <button type="button" class="storefront-switch" onclick="toggleStorefrontMode()">
+      <span class="storefront-switch-mark"><i class="fa-solid fa-layer-group"></i></span>
+      <span class="storefront-switch-copy"><strong id="storefrontSwitchTitle">Coba Tampilan TOMORO Style</strong><small id="storefrontSwitchSub">Beralih ke pengalaman belanja bergaya aplikasi</small></span>
+      <i class="fa-solid fa-arrow-right storefront-switch-arrow"></i>
+    </button>
+  </section>
 
   <div class="outlet-picker-backdrop" id="outletPickerModal" hidden onclick="if(event.target===this)closeOutletPicker()">
     <section class="outlet-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="outletPickerTitle">
@@ -1375,6 +1433,17 @@
                 <button type="button" onclick="deleteCategory('${c.id}')" title="Hapus kategori" style="color:#dc2626;border:none;background:none;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
             </div>
         `).join('');
+    }
+
+
+    function toggleStorefrontMode() {
+      const enabled = !document.body.classList.contains('tomoro-mode');
+      document.body.classList.toggle('tomoro-mode', enabled);
+      const title = document.getElementById('storefrontSwitchTitle');
+      const sub = document.getElementById('storefrontSwitchSub');
+      if (title) title.textContent = enabled ? 'Kembali ke Tampilan Kopi Kenangan' : 'Coba Tampilan TOMORO Style';
+      if (sub) sub.textContent = enabled ? 'Kembali ke tampilan awal Palugada Shop' : 'Beralih ke pengalaman belanja bergaya aplikasi';
+      window.scrollTo({top:0,behavior:'smooth'});
     }
 
     function renderSourcePromos() {

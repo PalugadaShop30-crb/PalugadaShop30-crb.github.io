@@ -183,6 +183,24 @@
     .cart-inline-done{justify-self:end;border:0;border-radius:9px;background:#78350f;color:white;padding:9px 16px;font-size:12px;font-weight:800;min-height:38px}
     @media(max-width:420px){.cart-inline-options{grid-template-columns:repeat(2,minmax(0,1fr))}.cart-inline-editor{padding:10px}.cart-inline-option{padding:8px 6px;gap:5px;font-size:11px}.cart-inline-option small{font-size:9px}}
 
+    .cart-item-inline{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
+    .cart-item-main{display:flex;align-items:flex-start;gap:10px;flex:1 1 100%;min-width:0}
+    .cart-item-main .cart-item-info{flex:1;min-width:0}
+    .cart-inline-editor{display:block;flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 8px;padding:13px;border:1px solid #ead8c5;border-radius:14px;background:#fffaf5}
+    .cart-inline-editor-title{font-size:14px;font-weight:850;color:#78350f;margin-bottom:12px}
+    .cart-inline-group{display:grid;gap:8px;margin:12px 0}
+    .cart-inline-group-name{font-size:13px;font-weight:800;color:#57534e}
+    .cart-inline-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .cart-inline-choice{display:flex;min-width:0;min-height:50px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 7px;border:1.5px solid #e7e5e4;border-radius:11px;background:#fff;color:#292524;font-size:12px;font-weight:700;text-align:center}
+    .cart-inline-choice.selected{border-color:#c49a5a;background:#fff5e7;color:#78350f}
+    .cart-inline-choice small{font-size:10px;color:#9a6b36;font-weight:700}
+    .cart-inline-addon{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;margin:7px 0;border:1px solid #eee1d5;border-radius:10px;background:#fff;font-size:12px}
+    .cart-inline-addon span{display:grid;gap:3px}.cart-inline-addon small{color:#9a6b36}.cart-inline-addon input{width:19px;height:19px;accent-color:#92400e}
+    .cart-inline-total{padding-top:9px;border-top:1px solid #eadfd4;font-size:12px;color:#57534e}
+    .cart-inline-actions{display:flex;gap:9px;margin-top:12px}
+    .cart-inline-actions button{flex:1;min-height:42px;border-radius:10px;font-size:12px;font-weight:800}
+    .cart-inline-cancel{background:#f3f0ec;color:#57534e;border:1px solid #e7e5e4}
+    @media(max-width:420px){.cart-inline-options{grid-template-columns:repeat(2,minmax(0,1fr))}.cart-inline-choice{font-size:11px;padding:8px 5px}}
     .cart-item-info { min-width: 0; }
     .cart-item-title { overflow-wrap: anywhere; }
     .outlets-section { padding:8px 0;background:#fffaf3;border-top:1px solid #f3e8d7;border-bottom:1px solid #f3e8d7; }
@@ -1865,59 +1883,43 @@
 
     function renderCartItems() {
       const container = document.getElementById('cartItemsContainer');
-      if (cart.length === 0) {
+      if (!cart.length) {
         inlineAddonEditorId = null;
-        container.innerHTML = '<div style="text-align:center; padding:30px 10px;"><i class="fa-solid fa-basket-shopping" style="font-size:40px; color:#e7e5e4; margin-bottom:10px;"></i><p style="color:#78716c; font-size:12px; font-weight:bold;">Keranjang kosong.</p></div>';
+        container.innerHTML = '<div style="text-align:center;padding:30px 10px;color:#78716c">Keranjang kosong.</div>';
       } else {
         container.innerHTML = cart.map(item => {
-            const product = products.find(p => String(p.id) === String(item.productId));
-            const productAddons = product && Array.isArray(product.addons) ? product.addons : [];
-            const selectedAddons = item.addons || [];
-            const addonHtml = selectedAddons.length ? `<div class="cart-item-addon">Tambahan: ${selectedAddons.map(a => a.name).join(', ')}</div>` : '<div class="cart-item-addon">Tanpa tambahan</div>';
-            const productGroups = product ? getProductOptionGroups(product) : [];
-            const isEditing = inlineAddonEditorId === item.cartId;
-            const editorHtml = isEditing ? `
-              <div class="cart-inline-editor">
-                <div class="cart-inline-editor-title">Atur topping & varian</div>
-                ${productGroups.map((group, gi) => `
-                  <div class="cart-inline-group">
-                    <div class="cart-inline-group-name">${group.name || 'Pilihan ' + (gi + 1)}</div>
-                    <div class="cart-inline-options">
-                      ${(group.options || []).map((option, oi) => {
-                        const checked = selectedAddons.some(a => a.group === group.name && a.name === option.name);
-                        return `<label class="cart-inline-option"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCartVariant('${item.cartId}', ${gi}, ${oi}, this.checked)"><span>${option.name}</span><small>${Number(option.price || 0) ? '+' + formatRp(option.price) : 'Gratis'}</small></label>`;
-                      }).join('')}
-                    </div>
-                  </div>`).join('')}
-                ${productAddons.length ? `
-                  <div class="cart-inline-group">
-                    <div class="cart-inline-group-name">Tambahan</div>
-                    <div class="cart-inline-options">
-                      ${productAddons.map((addon, ai) => {
-                        const checked = selectedAddons.some(a => !a.group && a.name === addon.name);
-                        return `<label class="cart-inline-option"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCartAddon('${item.cartId}', ${ai}, this.checked)"><span>${addon.name}</span><small>${Number(addon.price || 0) ? '+' + formatRp(addon.price) : 'Gratis'}</small></label>`;
-                      }).join('')}
-                    </div>
-                  </div>` : ''}
-                <button type="button" class="cart-inline-done" onclick="editCartItem('${item.cartId}')">Selesai</button>
-              </div>` : '';
-            return `
-            <div class="cart-item">
-                <img src="${item.img}" class="cart-item-img" alt="${item.title}" />
-                <div class="cart-item-info">
-                    <div class="cart-item-title">${item.title}</div>
-                    ${addonHtml}
-                    <div class="cart-item-price">${formatRp(item.unitPrice)} / produk</div>
-                    <div class="cart-qty-controls">
-                      <button type="button" onclick="changeCartQty('${item.cartId}', -1)" aria-label="Kurangi jumlah">−</button>
-                      <span>Jumlah: <strong>${item.qty}</strong></span>
-                      <button type="button" onclick="changeCartQty('${item.cartId}', 1)" aria-label="Tambah jumlah">+</button>
-                    </div>
-                    <button type="button" class="cart-edit-btn" onclick="editCartItem('${item.cartId}')"><i class="fa-solid fa-pen"></i> ${isEditing ? 'Tutup editor' : 'Edit topping & varian'}</button>
-                    ${editorHtml}
-                </div>
-                <button onclick="removeFromCart('${item.cartId}')" class="btn-remove" aria-label="Hapus produk"><i class="fa-solid fa-trash"></i></button>
-            </div>`;
+          const product = products.find(p => String(p.id) === String(item.productId));
+          const groups = product ? getProductOptionGroups(product) : [];
+          const addons = product && Array.isArray(product.addons) ? product.addons : [];
+          const selected = item.addons || [];
+          const editing = inlineAddonEditorId === item.cartId;
+          const summary = selected.length ? selected.map(a => (a.group ? a.group + ': ' : '') + a.name).join(' · ') : 'Tanpa tambahan';
+          let editor = '';
+          if (editing) {
+            const groupHtml = groups.map((g, gi) => {
+              const opts = (g.options || []).map((o, oi) => {
+                const on = selected.some(a => a.group === g.name && a.name === o.name);
+                return '<button type="button" class="cart-inline-choice ' + (on ? 'selected' : '') + '" onclick="toggleCartVariant(\'' + item.cartId + '\',' + gi + ',' + oi + ',' + (!on) + ')">' +
+                  '<span>' + escapeHTML(o.name) + '</span>' + (Number(o.price || 0) ? '<small>+' + formatRp(o.price) + '</small>' : '<small>Termasuk harga</small>') + '</button>';
+              }).join('');
+              return '<section class="cart-inline-group"><div class="cart-inline-group-name">' + escapeHTML(g.name || ('Pilihan ' + (gi + 1))) + '</div><div class="cart-inline-options">' + opts + '</div></section>';
+            }).join('');
+            const addonHtml = addons.map((a, ai) => {
+              const on = selected.some(x => !x.group && x.name === a.name);
+              return '<label class="cart-inline-addon"><span><b>' + escapeHTML(a.name) + '</b><small>' + (Number(a.price || 0) ? '+' + formatRp(a.price) : 'Gratis') + '</small></span><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleCartAddon(\'' + item.cartId + '\',' + ai + ',this.checked)"></label>';
+            }).join('');
+            editor = '<div class="cart-inline-editor"><div class="cart-inline-editor-title">Edit topping & varian</div>' +
+              groupHtml + (addonHtml ? '<section class="cart-inline-group"><div class="cart-inline-group-name">Tambahan / Topping</div>' + addonHtml + '</section>' : '') +
+              '<div class="cart-inline-total">Harga per produk: <b>' + formatRp(item.unitPrice) + '</b></div>' +
+              '<div class="cart-inline-actions"><button type="button" class="cart-inline-cancel" onclick="editCartItem(\'' + item.cartId + '\')">Tutup</button><button type="button" class="cart-inline-done" onclick="editCartItem(\'' + item.cartId + '\')">Selesai</button></div></div>';
+          }
+          return '<div class="cart-item cart-item-inline">' +
+            '<div class="cart-item-main"><img src="' + item.img + '" class="cart-item-img" alt="' + escapeHTML(item.title) + '">' +
+            '<div class="cart-item-info"><div class="cart-item-title">' + escapeHTML(item.title) + '</div>' +
+            '<div class="cart-item-addon">' + escapeHTML(summary) + '</div><div class="cart-item-price">' + formatRp(item.unitPrice) + ' / produk</div>' +
+            '<div class="cart-qty-controls"><button type="button" onclick="changeCartQty(\'' + item.cartId + '\',-1)">−</button><span>Jumlah: <strong>' + item.qty + '</strong></span><button type="button" onclick="changeCartQty(\'' + item.cartId + '\',1)">+</button></div>' +
+            '<button type="button" class="cart-edit-btn" onclick="editCartItem(\'' + item.cartId + '\')"><i class="fa-solid fa-pen"></i> ' + (editing ? 'Tutup editor' : 'Edit topping & varian') + '</button></div>' +
+            '<button type="button" onclick="removeFromCart(\'' + item.cartId + '\')" class="btn-remove" aria-label="Hapus produk"><i class="fa-solid fa-trash"></i></button></div>' + editor + '</div>';
         }).join('');
       }
       updateCartBadge();
@@ -1953,8 +1955,8 @@
       const group = groups[groupIndex];
       const option = group && group.options && group.options[optionIndex];
       if (!group || !option) return;
-      let selected = (item.addons || []).filter(a => !(a.group === group.name && a.name === option.name));
-      if (checked) selected.push({ name: option.name, price: Number(option.price || 0), group: group.name });
+      let selected = (item.addons || []).filter(a => a.group !== group.name);
+      if (checked) selected.push({name:option.name,price:Number(option.price || 0),group:group.name});
       item.addons = selected;
       recalculateCartItemPrice(item, product);
       renderCartItems();

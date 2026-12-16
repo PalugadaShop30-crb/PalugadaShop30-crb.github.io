@@ -66,8 +66,49 @@ function closeTomoroReview(){$('reviewOverlay').classList.add('hide')}
 function backToTomoroCart(){$('reviewOverlay').classList.add('hide');$('tomoroQrisPanel').classList.add('hide');$('cartOverlay').classList.remove('hide');drawCart()}
 function toggleTomoroQris(){$('tomoroQrisPanel').classList.toggle('hide');let img=$('tomoroQrisImage'),missing=$('tomoroQrisMissing');if(sharedStoreQris){img.src=sharedStoreQris;img.classList.remove('hide');missing.textContent=''}else{img.removeAttribute('src');img.classList.add('hide');missing.textContent='QRIS belum diatur di pengaturan toko Kopi Kenangan.'}}
 function randomToken(){let a=new Uint8Array(24);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')}
-async function submitOrder(){let name=$('buyer').value.trim(),phone=$('phone').value.trim(),out=outlets.find(x=>x.id===$('outlet').value);if(!cart.length||!name||!phone||!out){msg('reviewMsg','Lengkapi keranjang, nama, WhatsApp, dan outlet.');return}if(!/^[+0-9 ()-]{8,20}$/.test(phone)){msg('reviewMsg','Nomor WhatsApp tidak valid.');return}let code='TMR'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,7).toUpperCase(),total=cartTotal();$('submitBtn').disabled=true;msg('reviewMsg','Menyimpan pesanan…');let {error}=await db.from('tomoro_orders').insert({order_code:code,tracking_token:token,buyer_data:{name,phone,note:$('note').value.trim()},outlet:{id:out.id,name:out.name,address:out.address,city:out.city},items:cart.map(x=>({id:x.id,title:x.title,qty:x.qty,price:x.price,image:x.img||''})),subtotal:total,discount:0,shopping_bag:false,total,payment_method:'QRIS',payment_status:'Menunggu verifikasi',source:'tomoro',status:'Menunggu diproses admin'});$('submitBtn').disabled=false;if(error){msg('reviewMsg','Pesanan gagal disimpan: '+error.message);return}let text='Pesanan berhasil dibuat!\nNomor pesanan: '+code+'\nOutlet: '+out.name+'\nTotal: '+money(total)+'\nPembayaran: QRIS (menunggu verifikasi)\nSimpan nomor pesanan ini untuk melacak pesanan.';msg('reviewMsg',text);cart=[];syncCartCount();drawCart();$('trackCode').value=code;let wa='https://wa.me/?text='+encodeURIComponent('Halo, saya membuat pesanan TOMORO. Kode: '+code+'. Outlet: '+out.name+'. Mohon konfirmasi pesanan saya.');$('reviewMsg').innerHTML=esc(text).replace(/\n/g,'<br>')+'<br><button style="margin-top:8px" onclick="copyTracking(\''+code+'\',\''+token+'\')">Salin kode & token</button> <a href="'+wa+'" target="_blank" rel="noopener">Hubungi WhatsApp</a>';localStorage.setItem('tomoro_order_history',JSON.stringify([{code,token,created_at:new Date().toISOString()},...JSON.parse(localStorage.getItem('tomoro_order_history')||'[]')].slice(0,30)));renderSavedOrders()}
-async function copyTracking(c,t){await navigator.clipboard?.writeText(c);alert('Nomor pesanan disalin. Gunakan satu nomor ini untuk melacak pesanan.')}
+async function submitOrder(){
+  const button=$('submitBtn');
+  if(button.disabled)return;
+  const name=$('buyer').value.trim(),phone=$('phone').value.trim(),out=outlets.find(x=>x.id===$('outlet').value);
+  if(!cart.length||!name||!phone||!out){msg('reviewMsg','Lengkapi keranjang, nama, WhatsApp, dan outlet.');return}
+  if(!/^[+0-9 ()-]{8,20}$/.test(phone)){msg('reviewMsg','Nomor WhatsApp tidak valid.');return}
+  const code='TMR'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,7).toUpperCase();
+  const total=cartTotal();
+  const orderPayload={
+    order_code:code,
+    buyer_data:{name,phone,note:$('note').value.trim()},
+    outlet:{id:out.id,name:out.name,address:out.address,city:out.city},
+    items:cart.map(x=>({id:x.id,title:x.title,qty:x.qty,price:x.price,image:x.img||''})),
+    subtotal:total,discount:0,shopping_bag:false,total,
+    payment_method:'QRIS',payment_status:'Menunggu verifikasi',
+    source:'tomoro',status:'Menunggu diproses admin'
+  };
+  button.disabled=true;
+  button.textContent='Menyimpan…';
+  msg('reviewMsg','Menyimpan pesanan… mohon tunggu sebentar.');
+  try{
+    const {error}=await db.from('tomoro_orders').insert(orderPayload);
+    if(error)throw error;
+    const confirmation='Pesanan berhasil dibuat!\\nNomor pesanan: '+code+'\\nOutlet: '+out.name+'\\nTotal: '+money(total)+'\\nPembayaran: QRIS (menunggu verifikasi)\\nSimpan kode pesanan ini untuk melacak pesanan.';
+    cart=[];syncCartCount();drawCart();
+    if($('trackCode'))$('trackCode').value=code;
+    const wa='https://wa.me/?text='+encodeURIComponent('Halo, saya membuat pesanan TOMORO. Kode: '+code+'. Outlet: '+out.name+'. Mohon konfirmasi pesanan saya.');
+    $('reviewMsg').innerHTML=esc(confirmation).replace(/\\n/g,'<br>')+'<br><button style="margin-top:8px" onclick="copyTracking(\\''+code+'\\')">Salin kode pesanan</button> <a href="'+wa+'" target="_blank" rel="noopener">Hubungi WhatsApp</a>';
+    const history=JSON.parse(localStorage.getItem('tomoro_order_history')||'[]');
+    localStorage.setItem('tomoro_order_history',JSON.stringify([{code,created_at:new Date().toISOString()},...history.filter(x=>x.code!==code)].slice(0,30)));
+    renderSavedOrders();
+  }catch(error){
+    console.error('TOMORO order submission failed:',error);
+    msg('reviewMsg','Pesanan belum berhasil disimpan: '+(error?.message||'Koneksi bermasalah. Silakan coba lagi.'));
+  }finally{
+    button.disabled=false;
+    button.textContent='Buat Pesanan';
+  }
+}
+async function copyTracking(code){
+  try{await navigator.clipboard?.writeText(code);alert('Kode pesanan disalin. Gunakan kode ini untuk melacak pesanan.')}
+  catch(e){alert('Kode pesanan: '+code)}
+}
 function renderOutlets(){let q=$('outletSearch').value.toLowerCase(),rows=outlets.filter(x=>(x.name+' '+x.address+' '+x.city+' '+x.province).toLowerCase().includes(q));$('outlet').innerHTML='<option value="">Pilih outlet TOMORO</option>'+rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.city)+'</option>').join('');showOutletAddress()}
 function showOutletAddress(){let x=outlets.find(x=>x.id===$('outlet').value);$('outletAddress').textContent=x?[x.address,x.city,x.province].filter(Boolean).join(', '):''}
 async function trackOrder(){let c=$('trackCode').value.trim().toUpperCase();if(!c){msg('trackResult','Masukkan nomor pesanan terlebih dahulu.');return}msg('trackResult','Memeriksa kode pesanan…');let {data,error}=await db.rpc('get_tomoro_public_order_tracking',{p_order_code:c});if(error||!data){msg('trackResult','Pesanan tidak ditemukan. Periksa kembali kode pesanan.');return}let o=data.outlet||{},steps=['Menunggu diproses admin','Diproses','Siap diambil','Selesai'],status=data.status==='Sedang disiapkan'?'Diproses':data.status,current=steps.indexOf(status),cancel=status==='Dibatalkan';let timeline='<div class="status-steps">'+steps.map((x,i)=>'<div class="status-step '+(i<=current&&!cancel?'done':'')+'"><b>'+(i<=current&&!cancel?'✓':i+1)+'</b>'+x+'</div>').join('')+'</div>';let items=(data.items||[]).map(x=>'<div class="cartline"><span>'+esc(x.title)+' × '+Number(x.qty)+'</span><b>'+money(x.price*x.qty)+'</b></div>').join('');$('trackResult').innerHTML='<div class="trackbox"><div class="row" style="justify-content:space-between"><b>'+esc(data.order_code)+'</b><span class="tag">'+esc(data.status)+'</span></div>'+timeline+(cancel?'<p>Pesanan dibatalkan.</p>':'')+'<p><b>Outlet:</b><br>'+esc(o.name)+'<br>'+esc(o.address||'')+'</p><p><b>Waktu pesanan:</b> '+new Date(data.created_at).toLocaleString('id-ID')+'</p><b>Rincian pesanan</b>'+items+'<div class="cartline"><b>Total</b><b>'+money(data.total)+'</b></div><div class="muted">Status terakhir diperbarui: '+new Date(data.updated_at).toLocaleString('id-ID')+'</div><button class="light" style="margin-top:10px" onclick="trackOrder()">Perbarui pesanan</button></div>'}

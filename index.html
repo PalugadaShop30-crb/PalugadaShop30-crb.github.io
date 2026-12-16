@@ -1460,6 +1460,8 @@
         cards.join('') + '</div></div>';
     }
 
+    function enterKopiStore(event) { if (event) event.preventDefault(); const target = document.getElementById('outletsSection') || document.getElementById('productGridContainer'); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
     function applyUI() {
       // Guard every optional page element so a missing UI node cannot interrupt
       // loading shared settings or prevent the outlet list from rendering.
@@ -1509,7 +1511,7 @@
       setHTML('uiGuaranteeList', String(uiSettings.guaranteeList || '').split('\n').map(line => `<p>${line}</p>`).join(''));
       setText('uiWaBtn', uiSettings.waBtn);
       const homeAdminWA = document.getElementById('homeAdminWA');
-      const adminPhone = String(uiSettings.adminWA || storeWA || '').replace(/[^0-9]/g, '');
+      const adminPhone = String(uiSettings.adminWA || '').replace(/[^0-9]/g, '');
       if (homeAdminWA) { homeAdminWA.href = adminPhone ? 'https://wa.me/' + adminPhone : '#'; homeAdminWA.style.display = adminPhone ? 'inline-flex' : 'none'; }
       document.title = (uiSettings.headerName || 'Palugada Shop30') + ' - Online Shop';
       renderOutlets();
@@ -3091,6 +3093,7 @@
       uiSettings.guaranteeList = document.getElementById('adUiGuaranteeList').value;
       uiSettings.waBtn = document.getElementById('adUiWaBtn').value;
       uiSettings.adminWA = document.getElementById('adUiAdminWA').value.replace(/[^0-9]/g, '');
+      if (uiSettings.adminWA && (uiSettings.adminWA.length < 10 || uiSettings.adminWA.length > 15)) { alert('Nomor WhatsApp admin harus 10–15 digit dengan kode negara, contoh 628xxxxxxxxxx.'); return; }
       
       let bgUpload = document.getElementById('adUiHeroBgBase64').value;
       if(bgUpload) uiSettings.heroBgImg = bgUpload;

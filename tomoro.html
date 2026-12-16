@@ -69,9 +69,17 @@ function randomToken(){let a=new Uint8Array(24);crypto.getRandomValues(a);return
 async function submitOrder(){
   const button=$('submitBtn');
   if(button.disabled)return;
-  const name=$('buyer').value.trim(),phone=$('phone').value.trim(),out=outlets.find(x=>x.id===$('outlet').value);
-  if(!cart.length||!name||!phone||!out){msg('reviewMsg','Lengkapi keranjang, nama, WhatsApp, dan outlet.');return}
-  if(!/^[+0-9 ()-]{8,20}$/.test(phone)){msg('reviewMsg','Nomor WhatsApp tidak valid.');return}
+  const name=$('buyer').value.trim();
+  const phone=$('phone').value.trim();
+  const out=outlets.find(x=>x.id===$('outlet').value);
+  if(!cart.length||!name||!phone||!out){
+    msg('reviewMsg','Lengkapi keranjang, nama, WhatsApp, dan outlet.');
+    return;
+  }
+  if(!/^[+0-9 ()-]{8,20}$/.test(phone)){
+    msg('reviewMsg','Nomor WhatsApp tidak valid.');
+    return;
+  }
   const code='TMR'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,7).toUpperCase();
   const total=cartTotal();
   const orderPayload={
@@ -85,30 +93,51 @@ async function submitOrder(){
   };
   button.disabled=true;
   button.textContent='Menyimpan…';
-  msg('reviewMsg','Menyimpan pesanan… mohon tunggu sebentar.');
+  msg('reviewMsg','Menyimpan pesanan…');
   try{
-    const {error}=await db.from('tomoro_orders').insert(orderPayload);
-    if(error)throw error;
-    const confirmation='Pesanan berhasil dibuat!\\nNomor pesanan: '+code+'\\nOutlet: '+out.name+'\\nTotal: '+money(total)+'\\nPembayaran: QRIS (menunggu verifikasi)\\nSimpan kode pesanan ini untuk melacak pesanan.';
-    cart=[];syncCartCount();drawCart();
+    const result=await db.from('tomoro_orders').insert(orderPayload);
+    if(result.error)throw result.error;
+    cart=[];
+    syncCartCount();
+    drawCart();
     if($('trackCode'))$('trackCode').value=code;
-    const wa='https://wa.me/?text='+encodeURIComponent('Halo, saya membuat pesanan TOMORO. Kode: '+code+'. Outlet: '+out.name+'. Mohon konfirmasi pesanan saya.');
-    $('reviewMsg').innerHTML=esc(confirmation).replace(/\\n/g,'<br>')+'<br><button style="margin-top:8px" onclick="copyTracking(\\''+code+'\\')">Salin kode pesanan</button> <a href="'+wa+'" target="_blank" rel="noopener">Hubungi WhatsApp</a>';
+    const confirmation='Pesanan berhasil dibuat!\nNomor pesanan: '+code+'\nOutlet: '+out.name+'\nTotal: '+money(total)+'\nPembayaran: QRIS (menunggu verifikasi)\nSimpan kode pesanan ini untuk melacak pesanan.';
+    const review=$('reviewMsg');
+    review.textContent=confirmation;
+    const copyButton=document.createElement('button');
+    copyButton.type='button';
+    copyButton.style.marginTop='8px';
+    copyButton.textContent='Salin kode pesanan';
+    copyButton.addEventListener('click',()=>copyTracking(code));
+    const wa=document.createElement('a');
+    wa.href='https://wa.me/?text='+encodeURIComponent('Halo, saya membuat pesanan TOMORO. Kode: '+code+'. Outlet: '+out.name+'. Mohon konfirmasi pesanan saya.');
+    wa.target='_blank';
+    wa.rel='noopener';
+    wa.textContent='Hubungi WhatsApp';
+    review.appendChild(document.createElement('br'));
+    review.appendChild(copyButton);
+    review.appendChild(document.createTextNode(' '));
+    review.appendChild(wa);
     const history=JSON.parse(localStorage.getItem('tomoro_order_history')||'[]');
     localStorage.setItem('tomoro_order_history',JSON.stringify([{code,created_at:new Date().toISOString()},...history.filter(x=>x.code!==code)].slice(0,30)));
     renderSavedOrders();
   }catch(error){
     console.error('TOMORO order submission failed:',error);
-    msg('reviewMsg','Pesanan belum berhasil disimpan: '+(error?.message||'Koneksi bermasalah. Silakan coba lagi.'));
+    msg('reviewMsg','Pesanan gagal disimpan: '+(error&&error.message?error.message:'Koneksi bermasalah. Silakan coba lagi.'));
   }finally{
     button.disabled=false;
     button.textContent='Buat Pesanan';
   }
 }
 async function copyTracking(code){
-  try{await navigator.clipboard?.writeText(code);alert('Kode pesanan disalin. Gunakan kode ini untuk melacak pesanan.')}
-  catch(e){alert('Kode pesanan: '+code)}
+  try{
+    await navigator.clipboard.writeText(code);
+    alert('Kode pesanan disalin.');
+  }catch(error){
+    alert('Kode pesanan: '+code);
+  }
 }
+
 function renderOutlets(){let q=$('outletSearch').value.toLowerCase(),rows=outlets.filter(x=>(x.name+' '+x.address+' '+x.city+' '+x.province).toLowerCase().includes(q));$('outlet').innerHTML='<option value="">Pilih outlet TOMORO</option>'+rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.city)+'</option>').join('');showOutletAddress()}
 function showOutletAddress(){let x=outlets.find(x=>x.id===$('outlet').value);$('outletAddress').textContent=x?[x.address,x.city,x.province].filter(Boolean).join(', '):''}
 async function trackOrder(){let c=$('trackCode').value.trim().toUpperCase();if(!c){msg('trackResult','Masukkan nomor pesanan terlebih dahulu.');return}msg('trackResult','Memeriksa kode pesanan…');let {data,error}=await db.rpc('get_tomoro_public_order_tracking',{p_order_code:c});if(error||!data){msg('trackResult','Pesanan tidak ditemukan. Periksa kembali kode pesanan.');return}let o=data.outlet||{},steps=['Menunggu diproses admin','Diproses','Siap diambil','Selesai'],status=data.status==='Sedang disiapkan'?'Diproses':data.status,current=steps.indexOf(status),cancel=status==='Dibatalkan';let timeline='<div class="status-steps">'+steps.map((x,i)=>'<div class="status-step '+(i<=current&&!cancel?'done':'')+'"><b>'+(i<=current&&!cancel?'✓':i+1)+'</b>'+x+'</div>').join('')+'</div>';let items=(data.items||[]).map(x=>'<div class="cartline"><span>'+esc(x.title)+' × '+Number(x.qty)+'</span><b>'+money(x.price*x.qty)+'</b></div>').join('');$('trackResult').innerHTML='<div class="trackbox"><div class="row" style="justify-content:space-between"><b>'+esc(data.order_code)+'</b><span class="tag">'+esc(data.status)+'</span></div>'+timeline+(cancel?'<p>Pesanan dibatalkan.</p>':'')+'<p><b>Outlet:</b><br>'+esc(o.name)+'<br>'+esc(o.address||'')+'</p><p><b>Waktu pesanan:</b> '+new Date(data.created_at).toLocaleString('id-ID')+'</p><b>Rincian pesanan</b>'+items+'<div class="cartline"><b>Total</b><b>'+money(data.total)+'</b></div><div class="muted">Status terakhir diperbarui: '+new Date(data.updated_at).toLocaleString('id-ID')+'</div><button class="light" style="margin-top:10px" onclick="trackOrder()">Perbarui pesanan</button></div>'}

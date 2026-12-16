@@ -10,7 +10,7 @@
     // Paksa setiap kunjungan dari URL utama memakai URL versi terbaru.
     // Dijalankan di HEAD agar HTML lama tidak sempat ditampilkan terlebih dahulu.
     (function () {
-      var BUILD = '20261216-1205';
+      var BUILD = '20261216-1235';
       try {
         var current = new URL(window.location.href);
         if (current.searchParams.get('v') !== BUILD) {
@@ -35,6 +35,16 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html.app-starting,html.app-starting body{overflow:hidden!important}
+    #appSplash{position:fixed;inset:0;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 38%,#65300f 0%,#351504 48%,#210d03 100%);color:#fff;transition:opacity .35s ease,visibility .35s ease}
+    #appSplash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .app-splash-logo{width:100px;height:100px;display:grid;place-items:center;border-radius:28px;background:#fffaf0;box-shadow:0 12px 38px rgba(0,0,0,.22);overflow:hidden}
+    .app-splash-logo img{width:82%;height:82%;object-fit:contain}
+    .app-splash-spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.24);border-top-color:#f6b544;border-radius:50%;animation:appSplashSpin .8s linear infinite}
+    .app-splash-title{font-size:18px;font-weight:800;letter-spacing:.4px}
+    .app-splash-caption{font-size:12px;color:#f3d9c0;letter-spacing:.3px}
+    @keyframes appSplashSpin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.app-splash-spinner{animation-duration:2s}#appSplash{transition:none}}
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f5f5f4; color: #292524; overflow-x: hidden; }
     a { text-decoration: none; color: inherit; }
     button { font-family: inherit; }
@@ -688,8 +698,13 @@
   .partner-shops{max-width:1100px;margin:0 auto;padding:22px 16px 26px;background:#fff}.partner-shops-heading{margin-bottom:14px}.partner-shops-heading h2{font-size:20px;font-weight:800;color:#292524}.partner-shops-heading p{font-size:12px;color:#78716c;margin-top:4px}.storefront-switch-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.storefront-switch{min-width:0;display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #ead9c9;border-radius:16px;background:linear-gradient(135deg,#fffaf3,#fff);box-shadow:0 4px 14px rgba(80,45,15,.05);text-decoration:none;color:#292524}.storefront-switch-mark{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:1px solid #f0e4d8;border-radius:14px;background:#fff;padding:5px}.storefront-switch-mark img{width:100%;height:100%;object-fit:contain}.storefront-switch-copy{flex:1;min-width:0}.storefront-switch-copy strong{display:block;font-size:14px;line-height:1.3}.storefront-switch-copy small{display:block;color:#78716c;font-size:11px;margin-top:4px}.storefront-switch-arrow{color:#b45309}.admin-contact-card{display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 14px;border:1px solid #d1fae5;border-radius:15px;background:#f0fdf4}.admin-contact-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:50%;background:#dcfce7;color:#16a34a;font-size:22px}.admin-contact-copy{flex:1;min-width:0}.admin-contact-copy strong{display:block;font-size:13px}.admin-contact-copy small{display:block;color:#64748b;font-size:11px;margin-top:3px}.admin-contact-button{display:inline-flex;align-items:center;gap:6px;padding:10px 12px;border-radius:10px;background:#16a34a;color:#fff;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}@media(max-width:560px){.storefront-switch-wrap{grid-template-columns:1fr}.storefront-switch{padding:12px}.storefront-switch-mark{width:52px;height:52px;flex-basis:52px}.admin-contact-card{gap:9px;padding:11px}.admin-contact-button{padding:9px;font-size:11px}}
   </style>
 </head>
-<body>
-
+<body class="app-starting">
+  <div id="appSplash" role="status" aria-live="polite">
+    <div class="app-splash-logo"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Kopi_Kenangan.svg" alt="Logo Kopi Kenangan"></div>
+    <div class="app-splash-spinner" aria-hidden="true"></div>
+    <div class="app-splash-title">Jasdor Perkopian</div>
+    <div class="app-splash-caption">Menyiapkan toko terbaru...</div>
+  </div>
 
   <button class="cs-fab" type="button" onclick="toggleCustomerChat()"><i class="fa-solid fa-comments"></i> Chat CS</button>
   <section class="cs-panel" id="customerChatPanel" aria-label="Live Chat Customer Service">
@@ -3489,7 +3504,11 @@
       renderProducts();
       renderOutlets();
 
-      // Ambil data bersama di latar belakang tanpa memblokir tampilan awal.
+      // Tahan splash saat mengambil data terbaru, dengan batas tunggu agar tidak macet.
+      const splashTimeout = window.setTimeout(() => {
+        const caption = document.querySelector('.app-splash-caption');
+        if (caption) caption.textContent = 'Koneksi agak lambat, tetap menyiapkan toko...';
+      }, 7000);
       loadSharedData(true).catch(async error => {
         console.error('Supabase load failed; gunakan katalog backup untuk tampilan:', error);
         try {
@@ -3515,8 +3534,20 @@
           console.error('Katalog backup gagal dimuat:', backupError);
         }
       }).finally(() => {
+        window.clearTimeout(splashTimeout);
         renderOutlets();
         startRealtimeSync();
+        // Tutup splash hanya setelah pemuatan data terbaru selesai/timeout.
+        const splash = document.getElementById('appSplash');
+        if (splash) {
+          requestAnimationFrame(() => {
+            splash.classList.add('is-hidden');
+            document.body.classList.remove('app-starting');
+            window.setTimeout(() => splash.remove(), 450);
+          });
+        } else {
+          document.body.classList.remove('app-starting');
+        }
       });
     });
   </script>

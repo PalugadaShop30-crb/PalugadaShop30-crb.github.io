@@ -38,8 +38,10 @@
     html.app-starting,html.app-starting body{overflow:hidden!important}
     #appSplash{position:fixed;inset:0;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 38%,#65300f 0%,#351504 48%,#210d03 100%);color:#fff;transition:opacity .35s ease,visibility .35s ease}
     #appSplash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
-    .app-splash-logo{width:100px;height:100px;display:grid;place-items:center;border-radius:28px;background:#fffaf0;box-shadow:0 12px 38px rgba(0,0,0,.22);overflow:hidden}
-    .app-splash-logo img{width:82%;height:82%;object-fit:contain}
+    .app-splash-brand-row{display:flex;align-items:center;justify-content:center;gap:16px}
+    .app-splash-logo{width:100px;height:100px;display:grid;place-items:center;border-radius:28px;background:#fffaf0;box-shadow:0 12px 38px rgba(0,0,0,.22);overflow:hidden;padding:8px}
+    .app-splash-logo img{width:100%;height:100%;object-fit:contain}
+    @media(max-width:380px){.app-splash-logo{width:82px;height:82px}.app-splash-brand-row{gap:12px}.app-splash-title{font-size:15px}}
     .app-splash-spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.24);border-top-color:#f6b544;border-radius:50%;animation:appSplashSpin .8s linear infinite}
     .app-splash-title{font-size:18px;font-weight:800;letter-spacing:.4px}
     .app-splash-caption{font-size:12px;color:#f3d9c0;letter-spacing:.3px}
@@ -700,10 +702,13 @@
 </head>
 <body class="app-starting">
   <div id="appSplash" role="status" aria-live="polite">
-    <div class="app-splash-logo"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Kopi_Kenangan.svg" alt="Logo Kopi Kenangan"></div>
+    <div class="app-splash-brand-row">
+      <div class="app-splash-logo"><img src="/assets/palugada-shop30-logo.webp" alt="Logo Palugada Shop30"></div>
+      <div class="app-splash-logo"><img src="https://www.forde.co.id/logo-client/tomoro-1-1024x1024-1.png" alt="Logo TOMORO Coffee"></div>
+    </div>
     <div class="app-splash-spinner" aria-hidden="true"></div>
-    <div class="app-splash-title">Jasdor Perkopian</div>
-    <div class="app-splash-caption">Menyiapkan toko terbaru...</div>
+    <div class="app-splash-title">Jasdor Perkopian by Palugada Shop30</div>
+    <div class="app-splash-caption">Memuat sistem Jasdor...</div>
   </div>
 
   <button class="cs-fab" type="button" onclick="toggleCustomerChat()"><i class="fa-solid fa-comments"></i> Chat CS</button>

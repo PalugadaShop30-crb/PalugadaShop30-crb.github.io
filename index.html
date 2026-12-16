@@ -729,7 +729,8 @@
     </div>
   </header>
 
-  <!-- BANNER HERO -->
+  <div id="homeView">
+  <!-- BANNER HERO: isi dan desain hero tetap dipertahankan -->
   <section class="hero" id="heroSection">
     <div class="hero-container">
       <div>
@@ -747,6 +748,9 @@
     </div>
   </section>
 
+  </div>
+
+  <div id="menuView" hidden>
   <section class="outlets-section" id="outletsSection">
     <div class="container">
       <button type="button" class="outlet-current-card" id="outletsToggle" onclick="toggleOutletChoices()" aria-expanded="false" aria-controls="outletPickerModal">
@@ -782,6 +786,7 @@
 
   <!-- KATALOG PRODUK -->
   <main class="container">
+    <div style="margin-bottom:14px;font-size:18px;font-weight:800;color:#292524;">Menu Kopi Kenangan</div>
     <div class="cat-bar" id="catBar">
       <!-- Kategori akan dirender oleh JavaScript -->
     </div>
@@ -789,6 +794,7 @@
     <!-- AREA GRID PRODUK -->
     <div id="productGridContainer"></div>
   </main>
+  </div>
 
 
   <!-- ========================================== -->
@@ -1460,9 +1466,33 @@
         cards.join('') + '</div></div>';
     }
 
-    function enterKopiStore(event) { if (event) event.preventDefault(); const target = document.getElementById('outletsSection') || document.getElementById('productGridContainer'); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    function setKopiNavActive(view) {
+      document.getElementById('navHomeButton')?.classList.toggle('active', view === 'home');
+      document.getElementById('navMenuButton')?.classList.toggle('active', view === 'menu');
+    }
+    function showKopiHome() {
+      document.getElementById('homeView').hidden = false;
+      document.getElementById('menuView').hidden = true;
+      setKopiNavActive('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function showKopiMenu() {
+      document.getElementById('homeView').hidden = true;
+      document.getElementById('menuView').hidden = false;
+      setKopiNavActive('menu');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function enterKopiStore(event) { if (event) event.preventDefault(); showKopiMenu(); }
+
+    function updateHomeAdminWA() {
+      const link = document.getElementById('homeAdminWA');
+      if (!link) return;
+      const number = String(storeWA || '').replace(/[^0-9]/g, '');
+      link.href = number ? 'https://wa.me/' + number : '#';
+    }
 
     function applyUI() {
+      updateHomeAdminWA();
       // Guard every optional page element so a missing UI node cannot interrupt
       // loading shared settings or prevent the outlet list from rendering.
       const setHTML = (id, value) => { const el = document.getElementById(id); if (el) el.innerHTML = value ?? ''; };
@@ -2436,6 +2466,7 @@
         applyUI();
         const waButton = document.getElementById('btnNavWA');
         if (waButton) waButton.href = 'https://wa.me/' + storeWA;
+        updateHomeAdminWA();
         renderProducts();
       }
     }
@@ -3436,6 +3467,8 @@
       applyUI();
       const waButton = document.getElementById('btnNavWA');
       if (waButton) waButton.href = 'https://wa.me/' + storeWA;
+      updateHomeAdminWA();
+      updateHomeAdminWA();
       renderProducts();
       renderOutlets();
 
@@ -3472,8 +3505,8 @@
   </script>
 
   <nav class="kk-mobile-nav" aria-label="Navigasi utama">
-    <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
-    <button type="button" onclick="document.getElementById('productGridContainer').scrollIntoView({behavior:'smooth',block:'start'})"><i class="fa-solid fa-mug-hot"></i><span>Menu</span></button>
+    <button type="button" class="active" id="navHomeButton" onclick="showKopiHome()"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
+    <button type="button" id="navMenuButton" onclick="showKopiMenu()"><i class="fa-solid fa-mug-hot"></i><span>Menu</span></button>
     <button type="button" onclick="openCartModal()"><i class="fa-solid fa-bag-shopping"></i><span>Keranjang</span></button>
     <button type="button" onclick="openBuyerOrders()"><i class="fa-solid fa-clipboard-list"></i><span>Pesanan</span></button>
     <button type="button" class="admin" onclick="openAdmin()"><i class="fa-solid fa-user-shield"></i><span>Admin</span></button>
